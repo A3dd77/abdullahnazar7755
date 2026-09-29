@@ -1,0 +1,6 @@
+{
+  "name": "NEWMAX | المنصة الدوائية للتوريد بالجملة والصيدليات",
+  "description": "NEWMAX - MEDICINES AND COSMETIC: منصة التوريد الدوائي ومستحضرات التجميل بالجملة للصيدليات المعتمدة مع تكامل أنظمة المستودعات",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

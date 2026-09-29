@@ -1,0 +1,216 @@
+import React, { useState } from 'react';
+import { useApp } from '../../context/AppContext';
+import {
+  Lock,
+  User,
+  AlertCircle,
+  Eye,
+  EyeOff,
+  UserPlus,
+  ArrowRight,
+} from 'lucide-react';
+import { NewmaxLogo } from '../NewmaxLogo';
+
+export const LoginPage: React.FC = () => {
+  const { loginUnified, setCurrentPage, warehouseConfig } = useApp();
+
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [showForgotPasswordModal, setShowForgotPasswordModal] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg('');
+    setIsLoading(true);
+
+    setTimeout(() => {
+      const result = loginUnified(identifier, password);
+      setIsLoading(false);
+      if (!result.success) {
+        setErrorMsg(result.message || 'بيانات الدخول غير صحيحة. يرجى التحقق من الاسم وكلمة المرور.');
+      }
+    }, 200);
+  };
+
+  return (
+    <div className="max-w-md mx-auto px-4 py-12 space-y-6 select-none" dir="rtl">
+      {/* Top Brand Logo & Header */}
+      <div className="text-center space-y-3">
+        <div className="flex justify-center mb-2">
+          <NewmaxLogo size="lg" showSubtitle={true} />
+        </div>
+
+        <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+          تسجيل الدخول
+        </h1>
+        <p className="text-xs sm:text-sm text-slate-500 max-w-xs mx-auto">
+          البوابة الرسمية الموحدة للدخول إلى حسابات الصيدليات وإدارة المستودع
+        </p>
+      </div>
+
+      {/* Main Unified Login Box */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5">
+        {errorMsg && (
+          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2.5 animate-shake">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Identifier Input */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-slate-700">
+              اسم المستخدم أو البريد الإلكتروني
+            </label>
+            <div className="relative">
+              <input
+                type="text"
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                required
+                placeholder="أدخل اسم المستخدم أو البريد الإلكتروني أو اسم الصيدلية..."
+                className="w-full pr-10 pl-4 py-3 text-xs rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-sky-600 focus:ring-2 focus:ring-sky-500/20 transition-all outline-none"
+              />
+              <User className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+            </div>
+            <p className="text-[11px] text-slate-400">
+              خاص بحسابات إدارة المستودع المركزية والصيدليات المعتمدة
+            </p>
+          </div>
+
+          {/* Password Input */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-slate-700">
+              كلمة السر
+            </label>
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                placeholder="أدخل كلمة السر الخاصة بحسابك..."
+                className="w-full pr-10 pl-10 py-3 text-xs rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-sky-600 focus:ring-2 focus:ring-sky-500/20 transition-all outline-none font-mono"
+              />
+              <Lock className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                title={showPassword ? 'إخفاء كلمة السر' : 'إظهار كلمة السر'}
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+
+          {/* Quick Autofill Buttons for Testing */}
+          <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200/80 space-y-1.5">
+            <div className="text-[11px] text-slate-500 font-medium">تجربة سريعة للحسابات المعتمدة:</div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setIdentifier('admin@newmax.sy');
+                  setPassword('Admin2026!');
+                  setErrorMsg('');
+                }}
+                className="px-2.5 py-1 text-[11px] font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-lg transition-colors cursor-pointer"
+              >
+                حساب إدارة المستودع (admin)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIdentifier('pharmacy@newmax.sy');
+                  setPassword('Pharmacy123!');
+                  setErrorMsg('');
+                }}
+                className="px-2.5 py-1 text-[11px] font-bold bg-white hover:bg-slate-100 text-sky-700 border border-sky-300 rounded-lg transition-colors cursor-pointer"
+              >
+                حساب صيدلية الشفاء (pharmacy)
+              </button>
+            </div>
+          </div>
+
+          {/* Remember Me & Forgot Password */}
+          <div className="flex items-center justify-between text-xs pt-1">
+            <label className="flex items-center gap-2 cursor-pointer text-slate-600 font-medium">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="w-4 h-4 rounded text-sky-600 focus:ring-sky-500 border-slate-300"
+              />
+              <span>تذكرني على هذا الجهاز</span>
+            </label>
+
+            <button
+              type="button"
+              onClick={() => setShowForgotPasswordModal(true)}
+              className="text-sky-700 hover:text-sky-800 font-semibold cursor-pointer"
+            >
+              نسيت كلمة السر؟
+            </button>
+          </div>
+
+          {/* Submit Button */}
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="w-full py-3 px-4 rounded-xl bg-[#0072CE] hover:bg-[#005FA8] text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+          >
+            {isLoading ? (
+              <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+            ) : (
+              <span>تسجيل الدخول</span>
+            )}
+          </button>
+        </form>
+      </div>
+
+      {/* Bottom Apply Card */}
+      <div className="p-4 rounded-2xl bg-sky-50/70 border border-sky-100 text-center space-y-2">
+        <p className="text-xs text-slate-600">
+          هل أنت صيدلية مرخصة وترغب في الانضمام لقائمة العملاء المعتمدين؟
+        </p>
+        <button
+          type="button"
+          onClick={() => setCurrentPage('/apply')}
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-sky-300 text-sky-800 text-xs font-bold hover:bg-sky-50 transition-colors shadow-2xs cursor-pointer"
+        >
+          <UserPlus className="w-3.5 h-3.5 text-sky-600" />
+          <span>تقديم طلب اعتماد صيدلية جديدة</span>
+        </button>
+      </div>
+
+      {/* Forgot Password Modal */}
+      {showForgotPasswordModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 text-right animate-in fade-in zoom-in-95 shadow-2xl">
+            <h3 className="text-base font-bold text-slate-900">استعادة كلمة السر</h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              حفاظاً على أمان بيانات الصيدليات المعتمدة، يتم تعيين كلمات السر حصراً من خلال إدارة مبيعات مستودع {warehouseConfig.name} بعد مطابقة السجل التجاري ورقم الترخيص.
+            </p>
+            <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1 font-mono">
+              <div className="text-slate-500">رقم الهاتف المباشر للمستودع:</div>
+              <div className="font-bold text-sky-700 text-sm" dir="ltr">{warehouseConfig.phone}</div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowForgotPasswordModal(false)}
+              className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 cursor-pointer"
+            >
+              فهمت ذلك، إغلاق
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 200" fill="none">
+  <!-- NEW in Medical Blue -->
+  <text x="10" y="112" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Montserrat', 'Arial Black', sans-serif" font-weight="900" font-size="96" fill="#0072CE" letter-spacing="-1">NEW</text>
+  
+  <!-- Turquoise Badge for M with ECG heartbeat line -->
+  <g transform="translate(236, 32)">
+    <!-- Badge Background -->
+    <path d="M 0 16 C 0 7 7 0 16 0 L 108 0 C 117 0 124 7 124 16 L 124 104 C 124 113 117 120 108 120 L 24 120 C 10 120 0 110 0 96 Z" fill="#00B8D9"/>
+    
+    <!-- White Heartbeat / ECG Wave forming 'M' -->
+    <path d="M 10 68 L 22 68 L 32 88 L 44 8 L 62 88 L 78 8 L 90 88 L 102 68 L 114 68" 
+          stroke="#FFFFFF" 
+          stroke-width="9" 
+          stroke-linecap="round" 
+          stroke-linejoin="round" 
+          fill="none"/>
+  </g>
+
+  <!-- 'ax' in Turquoise -->
+  <text x="366" y="114" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Montserrat', 'Arial Black', sans-serif" font-weight="900" font-size="82" fill="#00B8D9" letter-spacing="-1">ax</text>
+
+  <!-- Subtitle: MEDICINES AND COSMETIC -->
+  <text x="12" y="142" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Montserrat', sans-serif" font-weight="800" font-size="19" fill="#00B8D9" letter-spacing="1.5">MEDICINES AND COSMETIC</text>
+</svg>
