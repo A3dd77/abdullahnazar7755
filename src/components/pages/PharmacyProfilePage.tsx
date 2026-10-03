@@ -118,6 +118,21 @@ export const PharmacyProfilePage: React.FC = () => {
           </div>
         </div>
 
+        <section className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="md:col-span-2 bg-gradient-to-br from-slate-950 via-[#004e8c] to-[#0072CE] text-white rounded-3xl p-5 shadow-lg">
+            <div className="flex items-center justify-between mb-4"><div><span className="text-[10px] text-cyan-200 font-bold">الحساب الائتماني</span><h2 className="text-lg font-black">سقف الشراء المتاح</h2></div><ShieldCheck className="w-7 h-7 text-cyan-200"/></div>
+            <div className="grid grid-cols-3 gap-2 text-xs"><div className="bg-white/10 rounded-2xl p-3"><span className="block text-cyan-200 text-[10px]">السقف</span><strong className="font-mono text-sm">{formatCurrency(currentPharmacy.creditLimit)}</strong></div><div className="bg-white/10 rounded-2xl p-3"><span className="block text-cyan-200 text-[10px]">المستخدم</span><strong className="font-mono text-sm">{formatCurrency(currentPharmacy.currentBalance)}</strong></div><div className="bg-white/10 rounded-2xl p-3"><span className="block text-cyan-200 text-[10px]">المتاح</span><strong className="font-mono text-sm text-emerald-300">{formatCurrency(Math.max(0,currentPharmacy.creditLimit-currentPharmacy.currentBalance))}</strong></div></div>
+          </div>
+          <div className="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs">
+            <div className="flex items-center gap-2 mb-3"><ShieldCheck className="w-5 h-5 text-teal-700"/><h2 className="font-black text-sm">الضمان / التأمين</h2></div>
+            <div className="space-y-2 text-xs"><div className="flex justify-between"><span className="text-slate-500">القيمة</span><strong className="font-mono">{formatCurrency(currentPharmacy.guaranteeAmount || 0)}</strong></div><div className="flex justify-between"><span className="text-slate-500">الحالة</span><strong className={currentPharmacy.guaranteeStatus==='withdrawn'?'text-rose-700':'text-emerald-700'}>{currentPharmacy.guaranteeStatus==='withdrawn'?'تم سحب الضمان':currentPharmacy.guaranteeStatus==='partially_withdrawn'?'سحب جزئي':'فعال'}</strong></div>{currentPharmacy.guaranteeWithdrawalReason && <div className="p-2.5 rounded-xl bg-rose-50 text-rose-800 border border-rose-100">سبب السحب: {currentPharmacy.guaranteeWithdrawalReason}</div>}</div>
+          </div>
+        </section>
+
+        {currentPharmacy.creditLimitHistory && currentPharmacy.creditLimitHistory.length > 0 && (
+          <section className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs"><div className="flex items-center gap-2 mb-4"><Clock className="w-5 h-5 text-teal-700"/><h2 className="text-sm font-black">سجل تغييرات سقف الائتمان</h2></div><div className="space-y-2">{currentPharmacy.creditLimitHistory.slice(0,6).map(h=><div key={h.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs"><span className="font-mono">{formatCurrency(h.oldLimit)} → {formatCurrency(h.newLimit)}</span><span className="text-slate-600">{h.reasonText}</span><span className="text-slate-400">{new Date(h.changedAt).toLocaleDateString('ar-IQ')}</span></div>)}</div></section>
+        )}
+
         {/* Section 2: Contact & Operational Details (Editable) */}
         <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
