@@ -2052,6 +2052,7 @@ export const AdminDashboard: React.FC = () => {
                         <span>مندوب المبيعات:</span>
                         <span className="font-medium text-slate-700">{pharm.salesRep || 'قسم التوزيع المركزي'}</span>
                       </div>
+                      <button type="button" onClick={() => { setSelectedPharmacyForCredit(pharm); setCreditReductionLimit(Math.max(0, pharm.creditLimit - 500000)); setCreditReductionReason(''); }} className="w-full py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-bold text-[11px]">تخفيض السقف وتوثيق السبب</button>
                     </div>
                   );
                 })}
