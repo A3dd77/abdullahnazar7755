@@ -144,6 +144,8 @@ interface AppContextType {
   reorderOrder: (order: Order) => void;
   approveOrder: (orderId: string, notes?: string) => void;
   rejectOrder: (orderId: string, reason: string, notes?: string) => void;
+  recordOrderShortage: (orderId: string, shortages: import('../types').ShortageDetail[], notice?: string) => void;
+  resolveOrderShortage: (orderId: string, decision: 'accepted' | 'cancelled') => void;
   modifyOrderItems: (orderId: string, updatedItems: OrderItem[], adminNote?: string) => void;
   updateOrderStatus: (orderId: string, newStatus: OrderStatus, note?: string) => void;
   togglePharmacyStatus: (pharmacyId: string) => void;
@@ -1149,6 +1151,48 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     });
 
     showToast(`تم اعتماد الطلبية ${orderId} بنجاح وإرسالها للتجهيز ✓`, 'success');
+  };
+
+  const recordOrderShortage = (orderId: string, shortages: import('../types').ShortageDetail[], notice?: string) => {
+    const timestamp = new Date().toISOString().replace('T', ' ').slice(0, 16);
+    if (!shortages.length) { showToast('حدد صنفاً ناقصاً واحداً على الأقل.', 'warning'); return; }
+    setOrders(prev => prev.map(o => {
+      if (o.id !== orderId) return o;
+      const activity = {
+        id: `act-${Date.now()}`, timestamp, action: 'تسجيل نقص وإلغاء الاعتماد',
+        details: notice || `تم تسجيل نقص في ${shortages.length} صنف/أصناف وإرسال الطلب للصيدلية لاتخاذ القرار.`,
+        performedBy: 'إدارة المستودع'
+      };
+      const updated = { ...o, status: 'بانتظار موافقة الصيدلية على النقص' as OrderStatus,
+        shortageDetails: shortages, shortageNotice: notice || 'يوجد نقص في بعض الأصناف. يرجى اختيار متابعة الكميات المتوفرة أو إلغاء الطلبية.',
+        shortageDecision: undefined, shortageResolvedAt: undefined,
+        activityLog: [activity, ...(o.activityLog || [])] };
+      if (selectedOrderForModal?.id === orderId) setSelectedOrderForModal(updated);
+      return updated;
+    }));
+    addNotification({ id:`notif-${Date.now()}`, orderId, title:`يوجد نقص في الطلبية ${orderId}`,
+      message: notice || 'يرجى مراجعة الأصناف الناقصة واختيار متابعة الطلب أو إلغائه.',
+      timestamp, read:false, type:'order_modified' });
+    showToast(`تم تسجيل النقص وإرسال الطلب للصيدلية ${orderId}`, 'warning');
+  };
+
+  const resolveOrderShortage = (orderId: string, decision: 'accepted' | 'cancelled') => {
+    const timestamp = new Date().toISOString().replace('T', ' ').slice(0, 16);
+    setOrders(prev => prev.map(o => {
+      if (o.id !== orderId) return o;
+      const updated = decision === 'accepted'
+        ? { ...o, status: 'قيد التجهيز' as OrderStatus, shortageDecision: 'accepted' as const, shortageResolvedAt: timestamp,
+            totalAmount: o.items.reduce((s,i)=>s + i.unitPrice*i.quantity,0),
+            activityLog: [{id:`act-${Date.now()}`,timestamp,action:'موافقة الصيدلية على النقص',details:'وافقت الصيدلية على متابعة الطلب بالكميات المتوفرة.',performedBy:'الصيدلية'}, ...(o.activityLog||[])] }
+        : { ...o, status: 'ملغى' as OrderStatus, shortageDecision: 'cancelled' as const, shortageResolvedAt: timestamp,
+            activityLog: [{id:`act-${Date.now()}`,timestamp,action:'إلغاء الطلبية بعد النقص',details:'ألغت الصيدلية الطلبية بعد إشعار النقص.',performedBy:'الصيدلية'}, ...(o.activityLog||[])] };
+      if (selectedOrderForModal?.id === orderId) setSelectedOrderForModal(updated);
+      return updated;
+    }));
+    addNotification({id:`notif-${Date.now()}`,orderId,title:decision==='accepted'?'تمت متابعة الطلب بعد قبول النقص':'تم إلغاء الطلبية',
+      message:decision==='accepted'?'ستنتقل الطلبية إلى التجهيز بالكميات المتوفرة.':'تم إلغاء الطلبية بناءً على اختيار الصيدلية.',
+      timestamp,read:false,type:decision==='accepted'?'order_processing':'order_rejected'});
+    showToast(decision==='accepted'?'تم تأكيد متابعة الطلبية بالكميات المتوفرة ✓':'تم إلغاء الطلبية ✓', decision==='accepted'?'success':'info');
   };
 
   // Reject Order Handler
