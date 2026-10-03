@@ -30,11 +30,13 @@ export const OrdersPage: React.FC = () => {
     formatCurrency, 
     setIsCartDrawerOpen,
     openOrderDetails,
+    resolveOrderShortage,
   } = useApp();
 
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [dateRange, setDateRange] = useState('month');
 
   // Filter orders for currently authenticated pharmacy
   const myOrders = orders.filter((o) => {
@@ -108,7 +110,14 @@ export const OrdersPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+
+          <button type="button" onClick={() => window.print()} className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center gap-1.5">
+            <FileText className="w-4 h-4" /> طباعة ملخص الطلبيات / PDF
+          </button>
+          <select value={dateRange} onChange={e=>setDateRange(e.target.value)} className="px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-bold">
+            <option value="month">هذا الشهر</option><option value="3months">آخر 3 أشهر</option><option value="all">كل الفترة</option>
+          </select>
           <button
             type="button"
             onClick={() => setCurrentPage('quick-order')}
@@ -168,7 +177,20 @@ export const OrdersPage: React.FC = () => {
             const isExpanded = expandedOrderId === order.id;
 
             return (
-              <div key={order.id} className="transition-colors">
+              <div key={order.id} className="transition-colors print:break-inside-avoid">
+                {order.status === 'بانتظار موافقة الصيدلية على النقص' && (
+                  <div className="mx-5 mt-4 p-4 rounded-xl bg-amber-50 border border-amber-300 flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+                    <div>
+                      <div className="font-black text-amber-950 text-sm">تنبيه: يوجد نقص في الطلبية</div>
+                      <div className="text-xs text-amber-800 mt-1">{order.shortageNotice}</div>
+                      {(order.shortageDetails || []).map(s=><div key={s.id} className="text-xs text-amber-900 mt-1">• {s.productName}: المطلوب {s.requestedQty}، المتوفر {s.availableQty}</div>)}
+                    </div>
+                    <div className="flex gap-2 shrink-0">
+                      <button onClick={(e)=>{e.stopPropagation(); resolveOrderShortage(order.id,'accepted')}} className="px-3 py-2 bg-emerald-600 text-white rounded-lg text-xs font-bold">موافق على المتوفر</button>
+                      <button onClick={(e)=>{e.stopPropagation(); resolveOrderShortage(order.id,'cancelled')}} className="px-3 py-2 bg-rose-600 text-white rounded-lg text-xs font-bold">إلغاء الطلبية</button>
+                    </div>
+                  </div>
+                )
                 {/* Order Summary Row */}
                 <div
                   onClick={() => toggleExpand(order.id)}
