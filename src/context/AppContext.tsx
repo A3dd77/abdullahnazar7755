@@ -107,6 +107,7 @@ interface AppContextType {
   updatePharmacyProfile: (data: Partial<PharmacyAccount>) => void;
   resetPharmacyPassword: (pharmacyId: string, newPassword: string) => boolean;
   approvePharmacyAccreditation: (pharmacyId: string, assignedPassword: string, initialCreditLimit?: number) => void;
+  changePharmacyCreditLimit: (pharmacyId: string, newLimit: number, reasonType: PharmacyAccount['creditLimitHistory'] extends Array<infer H> ? H extends { reasonType: infer R } ? R : never : never, reasonText: string) => boolean;
   rejectPharmacyAccreditation: (pharmacyId: string) => void;
   requestPharmacyAccreditation: (data: {
     pharmacyName: string;
@@ -910,6 +911,44 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       })
     );
     showToast('تمت الموافقة على اعتماد الصيدلية وتوليد كلمة المرور بنجاح ✓', 'success');
+  };
+
+  const changePharmacyCreditLimit = (pharmacyId: string, newLimit: number, reasonType: any, reasonText: string): boolean => {
+    const reason = reasonText.trim();
+    if (!Number.isFinite(newLimit) || newLimit < 0) {
+      showToast('سقف الائتمان غير صالح', 'warning');
+      return false;
+    }
+    if (!reason) {
+      showToast('يجب إدخال سبب واضح لتغيير سقف الائتمان', 'warning');
+      return false;
+    }
+    const pharmacy = pharmacies.find((p) => p.id === pharmacyId);
+    if (!pharmacy) return false;
+    if (newLimit >= pharmacy.creditLimit) {
+      showToast('لأسباب رقابية، رفع السقف يتم عبر إجراء اعتماد منفصل وليس من شاشة التخفيض', 'warning');
+      return false;
+    }
+    const historyItem = {
+      id: `credit-${Date.now()}`,
+      oldLimit: pharmacy.creditLimit,
+      newLimit,
+      reasonType,
+      reasonText: reason,
+      changedAt: new Date().toISOString(),
+    };
+    const updated = {
+      ...pharmacy,
+      creditLimit: newLimit,
+      creditLimitHistory: [historyItem, ...(pharmacy.creditLimitHistory || [])],
+      guaranteeStatus: reasonType === 'guarantee_withdrawal' ? 'withdrawn' as const : pharmacy.guaranteeStatus,
+      guaranteeWithdrawalReason: reasonType === 'guarantee_withdrawal' ? reason : pharmacy.guaranteeWithdrawalReason,
+      guaranteeWithdrawnAt: reasonType === 'guarantee_withdrawal' ? new Date().toISOString() : pharmacy.guaranteeWithdrawnAt,
+    };
+    setPharmacies((prev) => prev.map((p) => (p.id === pharmacyId ? updated : p)));
+    if (currentPharmacy?.id === pharmacyId) setCurrentPharmacy(updated);
+    showToast('تم تخفيض سقف الائتمان وتوثيق السبب في سجل الحساب ✓', 'success');
+    return true;
   };
 
   const rejectPharmacyAccreditation = (pharmacyId: string) => {
