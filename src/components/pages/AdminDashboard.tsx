@@ -3469,6 +3469,19 @@ export const AdminDashboard: React.FC = () => {
         </div>
       )}
 
+      {selectedPharmacyForCredit && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4" dir="rtl">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between"><div><h3 className="font-black text-slate-900">تعديل سقف الائتمان</h3><p className="text-xs text-slate-500">{selectedPharmacyForCredit.name}</p></div><button type="button" onClick={()=>setSelectedPharmacyForCredit(null)}><X className="w-5 h-5"/></button></div>
+            <div className="p-3 rounded-2xl bg-slate-50 border"><div className="text-[10px] text-slate-400">السقف الحالي</div><div className="font-mono font-black">{formatCurrency(selectedPharmacyForCredit.creditLimit)}</div></div>
+            <label className="block text-xs font-bold">السقف الجديد<input type="number" min="0" max={selectedPharmacyForCredit.creditLimit} value={creditReductionLimit} onChange={e=>setCreditReductionLimit(Number(e.target.value))} className="mt-1 w-full p-3 rounded-xl border font-mono"/></label>
+            <label className="block text-xs font-bold">سبب التخفيض<input type="text" value={creditReductionReason} onChange={e=>setCreditReductionReason(e.target.value)} placeholder="مثال: تم سحب الضمان" className="mt-1 w-full p-3 rounded-xl border"/></label>
+            <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 p-3 rounded-xl">لا يمكن حفظ التخفيض بدون سبب. سيتم الاحتفاظ بسجل للقيمة السابقة والجديدة.</p>
+            <div className="flex gap-2"><button type="button" onClick={()=>{if(changePharmacyCreditLimit(selectedPharmacyForCredit.id,creditReductionLimit,'admin_request',creditReductionReason))setSelectedPharmacyForCredit(null)}} className="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-bold text-xs">حفظ التخفيض</button><button type="button" onClick={()=>setSelectedPharmacyForCredit(null)} className="px-5 py-2.5 rounded-xl border font-bold text-xs">إلغاء</button></div>
+          </div>
+        </div>
+      )}
+
       {/* =========================================================================
           MODAL: COMPREHENSIVE PRODUCT & IMAGE EDITOR
          ========================================================================= */}
