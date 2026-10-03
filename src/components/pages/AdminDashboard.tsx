@@ -161,6 +161,11 @@ export const AdminDashboard: React.FC = () => {
   const [newReqType, setNewReqType] = useState<'text' | 'file' | 'select' | 'checkbox'>('file');
   const [newReqRequired, setNewReqRequired] = useState<boolean>(true);
   const [editingPolicyNote, setEditingPolicyNote] = useState<string>('');
+  const [bannerTitle, setBannerTitle] = useState('');
+  const [bannerSubtitle, setBannerSubtitle] = useState('');
+  const [bannerImageFile, setBannerImageFile] = useState<File | null>(null);
+  const [bannerCta, setBannerCta] = useState('استعرض الآن');
+  const [bannerLink, setBannerLink] = useState('');
 
   // Warehouse settings state initialized from dynamic warehouseConfig
   const [warehouseSettings, setWarehouseSettings] = useState({
@@ -275,6 +280,21 @@ export const AdminDashboard: React.FC = () => {
     const reader = new FileReader();
     reader.onload = (event) => { const result = event.target?.result as string; if (result) { setEditImage(result); showToast('تم تجهيز الصورة محلياً؛ يلزم تسجيل دخول الإدارة لرفعها إلى Supabase', 'warning'); } };
     reader.readAsDataURL(file);
+  };
+
+  const handleCreateStoreBanner = async () => {
+    if (!bannerTitle.trim() || !bannerImageFile) { showToast('أدخل عنوان البانر واختر صورة أولاً', 'warning'); return; }
+    if (!isSupabaseConfigured || !supabase) { showToast('Supabase غير مهيأ في بيئة التشغيل الحالية', 'warning'); return; }
+    if (bannerImageFile.size > 8 * 1024 * 1024 || !bannerImageFile.type.startsWith('image/')) { showToast('الصورة يجب أن تكون صورة وبحجم لا يتجاوز 8 ميغابايت', 'warning'); return; }
+    const safeName = bannerImageFile.name.toLowerCase().replace(/[^a-z0-9.-]+/g, '-');
+    const uploadPath = `banners/${Date.now()}-${safeName}`;
+    const { error: uploadError } = await supabase.storage.from('store-banners').upload(uploadPath, bannerImageFile, { upsert: false, contentType: bannerImageFile.type, cacheControl: '31536000' });
+    if (uploadError) { showToast('تعذر رفع صورة البانر إلى Supabase', 'error'); return; }
+    const { data: publicData } = supabase.storage.from('store-banners').getPublicUrl(uploadPath);
+    const { error } = await supabase.from('store_banners').insert({ title: bannerTitle.trim(), subtitle: bannerSubtitle.trim() || null, image_url: publicData.publicUrl, link_url: bannerLink.trim() || null, cta_label: bannerCta.trim() || 'استعرض الآن', sort_order: 0, active: true });
+    if (error) { showToast('تم رفع الصورة لكن تعذر حفظ البانر في قاعدة البيانات', 'error'); return; }
+    setBannerTitle(''); setBannerSubtitle(''); setBannerImageFile(null); setBannerLink('');
+    showToast('تم نشر البانر وحفظ صورته في Supabase ✓', 'success');
   };
 
   // Nav Items list for Sidebar
