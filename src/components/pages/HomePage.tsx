@@ -445,6 +445,19 @@ export const HomePage: React.FC = () => {
      ========================================================================== */
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-10" dir="rtl">
+      {storeBanners.length > 0 && (
+        <section className="relative overflow-hidden rounded-3xl bg-slate-950 shadow-xl border border-slate-200">
+          <div className="relative h-52 sm:h-64 lg:h-72">
+            {storeBanners.map((banner, i) => <div key={banner.id} className={`absolute inset-0 transition-opacity duration-700 ${i === bannerIndex ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+              <img src={banner.image_url} alt={banner.title} className="w-full h-full object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-l from-slate-950/85 via-slate-950/30 to-transparent" />
+              <div className="absolute inset-y-0 right-0 flex flex-col justify-center p-6 sm:p-10 max-w-xl text-white"><span className="text-[10px] font-bold text-cyan-200 mb-2">عروض وتحديثات المستودع</span><h2 className="text-2xl sm:text-3xl font-black">{banner.title}</h2>{banner.subtitle && <p className="mt-2 text-xs sm:text-sm text-slate-200">{banner.subtitle}</p>}{banner.link_url && <a href={banner.link_url} className="mt-4 w-fit px-4 py-2 rounded-xl bg-white text-slate-900 font-bold text-xs">{banner.cta_label || 'استعرض الآن'}</a>}</div>
+            </div>)}
+            {storeBanners.length > 1 && <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5">{storeBanners.map((b, i) => <button key={b.id} type="button" aria-label={`البانر ${i + 1}`} onClick={() => setBannerIndex(i)} className={`h-1.5 rounded-full transition-all ${i === bannerIndex ? 'w-8 bg-white' : 'w-2 bg-white/50'}`} />)}</div>}
+          </div>
+        </section>
+      )}
+
       {/* Pharmacy Account Header Banner */}
       {currentPharmacy && (
         <div className="bg-linear-to-r from-teal-900 via-slate-900 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-teal-800/40">
