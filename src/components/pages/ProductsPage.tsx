@@ -159,7 +159,7 @@ export const ProductsPage: React.FC = () => {
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-slate-100">
           {[
-            {label:'الأكثر طلباً', icon:Sparkles, tone:'bg-amber-50 text-amber-800 border-amber-200', value:'featured'},
+            {label:'أدوية القلب والضغط', icon:Sparkles, tone:'bg-amber-50 text-amber-800 border-amber-200', value:'cardiovascular'},
             {label:'فيتامينات ومكملات', icon:Leaf, tone:'bg-emerald-50 text-emerald-800 border-emerald-200', value:'vitamins'},
             {label:'العناية والجلدية', icon:HeartPulse, tone:'bg-rose-50 text-rose-800 border-rose-200', value:'dermatology'},
             {label:'الأم والطفل', icon:Baby, tone:'bg-sky-50 text-sky-800 border-sky-200', value:'dermatology'},
