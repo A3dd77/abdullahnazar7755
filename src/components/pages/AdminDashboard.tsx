@@ -2069,7 +2069,7 @@ export const AdminDashboard: React.FC = () => {
                       <th className="p-3.5">سقف الائتمان الممنوح</th>
                       <th className="p-3.5">نسبة الاستهلاك</th>
                       <th className="p-3.5">طريقة الدفع</th>
-                      <th className="p-3.5">مندوب المبيعات</th>
+                      <th className="p-3.5">مندوب المبيعات</th><th className="p-3.5">إجراء</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -2100,6 +2100,7 @@ export const AdminDashboard: React.FC = () => {
                           </td>
                           <td className="p-3.5 text-slate-600">{pharm.orderPreferences || 'آجل على الحساب'}</td>
                           <td className="p-3.5 text-slate-600">{pharm.salesRep || 'قسم التوزيع المركزي'}</td>
+                          <td className="p-3.5"><button type="button" onClick={() => { setSelectedPharmacyForCredit(pharm); setCreditReductionLimit(Math.max(0, pharm.creditLimit - 500000)); setCreditReductionReason(''); }} className="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-bold text-[11px]">تعديل السقف</button></td>
                         </tr>
                       );
                     })}
