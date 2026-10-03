@@ -87,6 +87,7 @@ export const AdminDashboard: React.FC = () => {
     resetPharmacyPassword,
     approvePharmacyAccreditation,
     rejectPharmacyAccreditation,
+    changePharmacyCreditLimit,
     alAmeenSync,
     simulateAlAmeenSync,
     formatCurrency,
@@ -134,6 +135,9 @@ export const AdminDashboard: React.FC = () => {
   const [selectedPharmacyForApproval, setSelectedPharmacyForApproval] = useState<PharmacyAccount | null>(null);
   const [approvalPassword, setApprovalPassword] = useState('');
   const [approvalCreditLimit, setApprovalCreditLimit] = useState(2500000);
+  const [selectedPharmacyForCredit, setSelectedPharmacyForCredit] = useState<PharmacyAccount | null>(null);
+  const [creditReductionLimit, setCreditReductionLimit] = useState(0);
+  const [creditReductionReason, setCreditReductionReason] = useState('');
 
   // Product Comprehensive Edit Modal state (Name, image, price, MOQ, stock, etc.)
   const [selectedProductForEdit, setSelectedProductForEdit] = useState<Product | null>(null);
