@@ -55,9 +55,7 @@ import {
   Image as ImageIcon,
   FileCheck2,
   BadgeCheck,
-  Pill,
-  Download,
-  FileArchive,
+  Pill
 } from 'lucide-react';
 
 export type AdminTab =
@@ -307,25 +305,17 @@ export const AdminDashboard: React.FC = () => {
             </p>
           </div>
 
-          {/* Quick Actions: Project ZIP Download & ERP Sync */}
-          <div className="flex flex-wrap items-center justify-between md:justify-end gap-2.5">
-            <a
-              href="/pharma-b2b-system.zip"
-              download="pharma-b2b-system.zip"
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-xs shadow-md transition-all cursor-pointer whitespace-nowrap"
-              title="تحميل ملف المشروع بالكامل بصيغة ZIP للإرسال للأخصائيين"
-            >
-              <FileArchive className="w-4 h-4 text-slate-950" />
-              <span>تحميل المشروع (ZIP)</span>
-            </a>
-
-            <div className="flex items-center gap-2 bg-white/10 backdrop-blur-md p-2 rounded-xl border border-white/15">
+          {/* Quick Actions: Accounting Sync */}
+          <div className="flex flex-wrap items-center justify-end gap-2.5">
+              <div className="flex items-center gap-2 bg-white/10 backdrop-blur-md p-2 rounded-xl border border-white/15">
               <div className="text-right text-xs">
                 <span className="text-cyan-200 block text-[10px]">مزامنة النظام المحاسبي:</span>
                 <span className="text-white font-bold font-mono text-xs">
                   {isSyncing ? 'جاري التدقيق...' : 'جاهز للربط ✓'}
                 </span>
-              </div>
+      
+          </div>
+        </div>
               <button
                 type="button"
                 onClick={handleSyncClick}
@@ -2577,28 +2567,7 @@ export const AdminDashboard: React.FC = () => {
              ========================================================================= */}
           {activeTab === 'settings' && (
             <div className="space-y-6">
-              {/* Section 0: Export Full Project Source Code (ZIP) */}
-              <div className="bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-lg border border-emerald-500/30 flex flex-col md:flex-row items-center justify-between gap-6">
-                <div className="space-y-2 text-right">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-500/30">
-                    <FileArchive className="w-4 h-4" />
-                    <span>حزمة الكود المصدري الكاملة (Project ZIP Archive)</span>
-                  </div>
-                  <h3 className="text-xl font-black text-white">تصدير وتحميل ملف المشروع كاملاً لإرساله للأخصائيين</h3>
-                  <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-                    ملف أرشيف مضغوط نقي وخالٍ من الملفات المؤقتة والتحذيرات البرمجية، يشمل كافة شاشات ولوحات تحكم المنظومة، تعريفات الأنواع، النماذج، وتعليمات التشغيل السريع (README.md) لتسليمه للمطور أو الأخصائي فوراً.
-                  </p>
-                </div>
-                <a
-                  href="/pharma-b2b-system.zip"
-                  download="pharma-b2b-system.zip"
-                  className="inline-flex items-center gap-3 px-6 py-4 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950 font-black text-sm shadow-xl hover:shadow-emerald-500/25 transition-all transform active:scale-95 cursor-pointer whitespace-nowrap"
-                >
-                  <Download className="w-5 h-5 text-slate-950" />
-                  <span>تحميل ملف المشروع (ZIP)</span>
-                </a>
-              </div>
-
+              {/* Project downloads intentionally removed from the operational portal. */}
               {/* Section 1: Logo & Visual Identity */}
               <div className="bg-white rounded-3xl border border-slate-200 shadow-xs p-6 sm:p-8 space-y-6">
                 <div className="border-b border-slate-100 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
