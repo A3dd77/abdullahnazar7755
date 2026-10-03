@@ -4,6 +4,7 @@ import { OrderStatus, PharmacyAccount, Product } from '../../types';
 import { StatusBadge } from '../StatusBadge';
 import { NewmaxLogo } from '../NewmaxLogo';
 import { MOCK_CATEGORIES, WAREHOUSE_CONFIG } from '../../data/mockData';
+import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import {
   Building2,
   Package,
@@ -257,17 +258,22 @@ export const AdminDashboard: React.FC = () => {
     handleSaveProductEdit();
   };
 
-  const handleImageFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const result = event.target?.result as string;
-      if (result) {
-        setEditImage(result);
-        showToast('تم تحميل الصورة بنجاح وتجهيزها للحفظ ✓', 'success');
+    if (!file.type.startsWith('image/')) { showToast('يرجى اختيار ملف صورة صالح', 'warning'); return; }
+    if (file.size > 5 * 1024 * 1024) { showToast('حجم الصورة يجب ألا يتجاوز 5 ميغابايت', 'warning'); return; }
+    if (isSupabaseConfigured && supabase) {
+      const safeName = file.name.toLowerCase().replace(/[^a-z0-9.-]+/g, '-');
+      const uploadPath = `products/${selectedProductForEdit?.id || 'new'}-${Date.now()}-${safeName}`;
+      const { error } = await supabase.storage.from('product-images').upload(uploadPath, file, { upsert: false, contentType: file.type, cacheControl: '31536000' });
+      if (!error) {
+        const { data } = supabase.storage.from('product-images').getPublicUrl(uploadPath);
+        setEditImage(data.publicUrl); showToast('تم رفع صورة الدواء إلى Supabase بنجاح ✓', 'success'); return;
       }
-    };
+    }
+    const reader = new FileReader();
+    reader.onload = (event) => { const result = event.target?.result as string; if (result) { setEditImage(result); showToast('تم تجهيز الصورة محلياً؛ يلزم تسجيل دخول الإدارة لرفعها إلى Supabase', 'warning'); } };
     reader.readAsDataURL(file);
   };
 
