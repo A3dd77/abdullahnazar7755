@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ProductCard } from '../ProductCard';
 import { MOCK_CATEGORIES } from '../../data/mockData';
-import { Search, Filter, SlidersHorizontal, AlertCircle, RotateCcw, Database } from 'lucide-react';
+import { Search, Filter, SlidersHorizontal, AlertCircle, RotateCcw, Database, Sparkles, HeartPulse, Baby, Leaf } from 'lucide-react';
 
 export const ProductsPage: React.FC = () => {
   const { products, userRole } = useApp();
@@ -154,6 +154,16 @@ export const ProductsPage: React.FC = () => {
               {cat.name}
             </button>
           ))}
+        </div>
+
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-slate-100">
+          {[
+            {label:'الأكثر طلباً', icon:Sparkles, tone:'bg-amber-50 text-amber-800 border-amber-200', value:'featured'},
+            {label:'فيتامينات ومكملات', icon:Leaf, tone:'bg-emerald-50 text-emerald-800 border-emerald-200', value:'vitamins'},
+            {label:'العناية والجلدية', icon:HeartPulse, tone:'bg-rose-50 text-rose-800 border-rose-200', value:'dermatology'},
+            {label:'الأم والطفل', icon:Baby, tone:'bg-sky-50 text-sky-800 border-sky-200', value:'dermatology'},
+          ].map((item)=>{const Icon=item.icon; return <button key={item.label} type="button" onClick={()=>setSelectedCategory(item.value)} className={`rounded-xl border px-3 py-2.5 text-[11px] font-bold flex items-center justify-center gap-1.5 hover:shadow-sm transition-all ${item.tone}`}><Icon className="w-3.5 h-3.5"/>{item.label}</button>})}
         </div>
 
         {/* Secondary Select Dropdowns (Manufacturer, Availability, Sort) */}
