@@ -107,7 +107,7 @@ interface AppContextType {
   updatePharmacyProfile: (data: Partial<PharmacyAccount>) => void;
   resetPharmacyPassword: (pharmacyId: string, newPassword: string) => boolean;
   approvePharmacyAccreditation: (pharmacyId: string, assignedPassword: string, initialCreditLimit?: number) => void;
-  changePharmacyCreditLimit: (pharmacyId: string, newLimit: number, reasonType: PharmacyAccount['creditLimitHistory'] extends Array<infer H> ? H extends { reasonType: infer R } ? R : never : never, reasonText: string) => boolean;
+  changePharmacyCreditLimit: (pharmacyId: string, newLimit: number, reasonType: 'initial_approval' | 'guarantee_withdrawal' | 'late_payment' | 'admin_request' | 'risk_review' | 'other', reasonText: string) => boolean;
   rejectPharmacyAccreditation: (pharmacyId: string) => void;
   requestPharmacyAccreditation: (data: {
     pharmacyName: string;
