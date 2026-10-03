@@ -2883,6 +2883,18 @@ export const AdminDashboard: React.FC = () => {
                   </label>
                 </div>
 
+                {/* Rotating Promotional Banners */}
+                <div className="p-4 bg-sky-50/70 rounded-2xl border border-sky-200/80 space-y-3">
+                  <div><h4 className="text-xs font-black text-sky-900">البانرات المتحركة للصيدلية</h4><p className="text-[11px] text-sky-700 mt-0.5">ارفع صورة العرض من الإدارة وسيتم حفظها مباشرة في Supabase Storage وعرضها تلقائياً في الصفحة الرئيسية للصيدلية.</p></div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input value={bannerTitle} onChange={e=>setBannerTitle(e.target.value)} placeholder="عنوان العرض" className="w-full px-3 py-2.5 rounded-xl border border-sky-200 bg-white text-xs"/>
+                    <input value={bannerSubtitle} onChange={e=>setBannerSubtitle(e.target.value)} placeholder="وصف قصير للعرض" className="w-full px-3 py-2.5 rounded-xl border border-sky-200 bg-white text-xs"/>
+                    <input value={bannerLink} onChange={e=>setBannerLink(e.target.value)} placeholder="رابط اختياري عند الضغط" className="w-full px-3 py-2.5 rounded-xl border border-sky-200 bg-white text-xs"/>
+                    <input value={bannerCta} onChange={e=>setBannerCta(e.target.value)} placeholder="نص الزر" className="w-full px-3 py-2.5 rounded-xl border border-sky-200 bg-white text-xs"/>
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-2"><label className="flex-1 flex items-center gap-2 px-3 py-2.5 rounded-xl border border-dashed border-sky-300 bg-white cursor-pointer text-xs font-bold text-sky-800"><ImageIcon className="w-4 h-4"/>{bannerImageFile ? bannerImageFile.name : 'اختيار صورة البانر'}<input type="file" accept="image/*" className="hidden" onChange={e=>setBannerImageFile(e.target.files?.[0]||null)}/></label><button type="button" onClick={handleCreateStoreBanner} className="px-5 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold text-xs flex items-center justify-center gap-2"><Upload className="w-4 h-4"/>رفع ونشر البانر</button></div>
+                </div>
+
                 {/* Announcement Banner Editor */}
                 <div className="p-4 bg-amber-50/70 rounded-2xl border border-amber-200/80 space-y-3">
                   <div className="flex items-center justify-between">
