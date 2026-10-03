@@ -82,6 +82,18 @@ export type OrderStatus =
   | 'مكتمل'
   | 'ملغي';
 
+export interface ShortageDetail {
+  id: string;
+  productId: string;
+  productName: string;
+  requestedQty: number;
+  availableQty: number;
+  reason: string;
+  createdAt: string;
+  resolvedAt?: string;
+  decision?: 'accepted' | 'cancelled';
+}
+
 export interface OrderItem {
   productId: string;
   productName: string;
@@ -151,6 +163,10 @@ export interface Order {
   syncedToAlAmeen?: boolean;
   alAmeenSyncStatus?: string;
   alAmeenVoucherNumber?: string;
+  shortageDetails?: ShortageDetail[];
+  shortageNotice?: string;
+  shortageDecision?: 'accepted' | 'cancelled';
+  shortageResolvedAt?: string;
 }
 
 export interface InAppNotification {
