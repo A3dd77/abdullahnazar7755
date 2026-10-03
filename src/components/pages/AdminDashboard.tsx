@@ -306,23 +306,13 @@ export const AdminDashboard: React.FC = () => {
           </div>
 
           {/* Quick Actions: Accounting Sync */}
-          <div className="flex flex-wrap items-center justify-end gap-2.5">
-              <div className="flex items-center gap-2 bg-white/10 backdrop-blur-md p-2 rounded-xl border border-white/15">
+          <div className="flex items-center justify-end gap-2.5">
+            <div className="flex items-center gap-2 bg-white/10 backdrop-blur-md p-2 rounded-xl border border-white/15">
               <div className="text-right text-xs">
                 <span className="text-cyan-200 block text-[10px]">مزامنة النظام المحاسبي:</span>
-                <span className="text-white font-bold font-mono text-xs">
-                  {isSyncing ? 'جاري التدقيق...' : 'جاهز للربط ✓'}
-                </span>
-      
-          </div>
-        </div>
-              <button
-                type="button"
-                onClick={handleSyncClick}
-                disabled={isSyncing}
-                className="p-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold transition-all disabled:opacity-50 cursor-pointer"
-                title="مزامنة تجريبية فورية"
-              >
+                <span className="text-white font-bold font-mono text-xs">{isSyncing ? 'جاري التدقيق...' : 'جاهز للربط ✓'}</span>
+              </div>
+              <button type="button" onClick={handleSyncClick} disabled={isSyncing} className="p-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold transition-all disabled:opacity-50" title="مزامنة تجريبية فورية">
                 <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
               </button>
             </div>
