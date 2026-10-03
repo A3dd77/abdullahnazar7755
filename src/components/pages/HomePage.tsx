@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   ShieldCheck,
@@ -30,6 +30,7 @@ import {
 import { MOCK_CATEGORIES, WAREHOUSE_CONFIG } from '../../data/mockData';
 import { ProductCard } from '../ProductCard';
 import { Category, Product } from '../../types';
+import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 
 export const HomePage: React.FC = () => {
   const {
@@ -46,6 +47,22 @@ export const HomePage: React.FC = () => {
   // Search & category state for Pharmacy Store view
   const [storeSearch, setStoreSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [storeBanners, setStoreBanners] = useState<Array<{ id:string; title:string; subtitle?:string; image_url:string; link_url?:string; cta_label?:string }>>([]);
+  const [bannerIndex, setBannerIndex] = useState(0);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    let active = true;
+    supabase.from('store_banners').select('id,title,subtitle,image_url,link_url,cta_label').eq('active', true).order('sort_order', { ascending: true }).limit(8)
+      .then(({ data }) => { if (active && data) setStoreBanners(data); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (storeBanners.length < 2) return;
+    const timer = window.setInterval(() => setBannerIndex((i) => (i + 1) % storeBanners.length), 5000);
+    return () => window.clearInterval(timer);
+  }, [storeBanners.length]);
 
   // Filtered products for Store
   const filteredProducts = useMemo(() => {
