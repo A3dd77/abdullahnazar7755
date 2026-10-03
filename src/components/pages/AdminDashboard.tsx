@@ -3429,6 +3429,11 @@ export const AdminDashboard: React.FC = () => {
                 </div>
               </div>
 
+              <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                <span className="text-[11px] font-bold text-emerald-800">التواصل مع الصيدلية</span>
+                <a href={'https://wa.me/' + selectedPharmacyForApproval.whatsapp.replace(/[^0-9]/g, '') + '?text=' + encodeURIComponent('مرحباً، تمت مراجعة طلب اعتماد صيدلية ' + selectedPharmacyForApproval.name + '.')} target="_blank" rel="noreferrer" className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold text-[11px] flex items-center gap-1.5"><MessageSquare className="w-3.5 h-3.5"/>واتساب</a>
+              </div>
+
               <div>
                 <label className="block font-bold text-slate-700 mb-1">سقف الائتمان الأولي (ل.س):</label>
                 <input
