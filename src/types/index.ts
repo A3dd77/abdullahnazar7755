@@ -49,6 +49,19 @@ export interface PharmacyAccount {
   city: string;
   creditLimit: number; // SYP
   currentBalance: number; // SYP الرصيد المستحق
+  guaranteeAmount?: number;
+  guaranteeWithdrawnAmount?: number;
+  guaranteeStatus?: 'active' | 'partially_withdrawn' | 'withdrawn' | 'released';
+  guaranteeWithdrawalReason?: string;
+  guaranteeWithdrawnAt?: string;
+  creditLimitHistory?: Array<{
+    id: string;
+    oldLimit: number;
+    newLimit: number;
+    reasonType: 'initial_approval' | 'guarantee_withdrawal' | 'late_payment' | 'admin_request' | 'risk_review' | 'other';
+    reasonText: string;
+    changedAt: string;
+  }>;
   status: 'active' | 'suspended' | 'pending';
   lastOrderDate: string;
   salesRep: string; // مندوب المستودع
