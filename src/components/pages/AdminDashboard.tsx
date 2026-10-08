@@ -162,6 +162,7 @@ export const AdminDashboard: React.FC = () => {
   const [bannerImageFile, setBannerImageFile] = useState<File | null>(null);
   const [bannerCta, setBannerCta] = useState('استعرض الآن');
   const [bannerLink, setBannerLink] = useState('');
+  const [storeBanners, setStoreBanners] = useState<Array<{id:string;title:string;image_url:string;active:boolean;sort_order:number}>>([]);
   const [homepageSettings, setHomepageSettings] = useState({
     heroTitle: 'منصة التوريد الدوائي والتجميلي للصيدليات',
     heroSubtitle: 'نوفر للصيدليات المعتمدة تجربة أسرع وأسهل لطلب المنتجات الدوائية والتجميلية ومتابعة الطلبات.',
@@ -300,6 +301,26 @@ export const AdminDashboard: React.FC = () => {
     reader.readAsDataURL(file);
   };
 
+  const loadStoreBanners = async () => {
+    if (!supabase) return;
+    const { data } = await supabase.from('store_banners').select('id,title,image_url,active,sort_order').order('sort_order').order('created_at',{ascending:false});
+    if (data) setStoreBanners(data);
+  };
+
+  useEffect(() => { void loadStoreBanners(); }, []);
+
+  const toggleStoreBanner = async (id: string, active: boolean) => {
+    if (!supabase) return;
+    const { error } = await supabase.from('store_banners').update({active: !active}).eq('id',id);
+    if (error) showToast('تعذر تحديث حالة البانر','error'); else { showToast('تم تحديث حالة البانر ✓','success'); void loadStoreBanners(); }
+  };
+
+  const deleteStoreBanner = async (id: string) => {
+    if (!supabase) return;
+    const { error } = await supabase.from('store_banners').delete().eq('id',id);
+    if (error) showToast('تعذر حذف البانر','error'); else { showToast('تم حذف البانر ✓','success'); void loadStoreBanners(); }
+  };
+
   const handleCreateStoreBanner = async () => {
     if (!bannerTitle.trim() || !bannerImageFile) { showToast('أدخل عنوان البانر واختر صورة أولاً', 'warning'); return; }
     if (!isSupabaseConfigured || !supabase) { showToast('Supabase غير مهيأ في بيئة التشغيل الحالية', 'warning'); return; }
@@ -312,6 +333,7 @@ export const AdminDashboard: React.FC = () => {
     const { error } = await supabase.from('store_banners').insert({ title: bannerTitle.trim(), subtitle: bannerSubtitle.trim() || null, image_url: publicData.publicUrl, link_url: bannerLink.trim() || null, cta_label: bannerCta.trim() || 'استعرض الآن', sort_order: 0, active: true });
     if (error) { showToast('تم رفع الصورة لكن تعذر حفظ البانر في قاعدة البيانات', 'error'); return; }
     setBannerTitle(''); setBannerSubtitle(''); setBannerImageFile(null); setBannerLink('');
+    await loadStoreBanners();
     showToast('تم نشر البانر وحفظ صورته في Supabase ✓', 'success');
   };
 
@@ -2761,6 +2783,7 @@ export const AdminDashboard: React.FC = () => {
                     <input value={bannerCta} onChange={e=>setBannerCta(e.target.value)} placeholder="نص الزر" className="w-full px-3 py-2.5 rounded-xl border border-sky-200 bg-white text-xs"/>
                   </div>
                   <div className="flex flex-col sm:flex-row gap-2"><label className="flex-1 flex items-center gap-2 px-3 py-2.5 rounded-xl border border-dashed border-sky-300 bg-white cursor-pointer text-xs font-bold text-sky-800"><ImageIcon className="w-4 h-4"/>{bannerImageFile ? bannerImageFile.name : 'اختيار صورة البانر'}<input type="file" accept="image/*" className="hidden" onChange={e=>setBannerImageFile(e.target.files?.[0]||null)}/></label><button type="button" onClick={handleCreateStoreBanner} className="px-5 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold text-xs flex items-center justify-center gap-2"><Upload className="w-4 h-4"/>رفع ونشر البانر</button></div>
+                  {storeBanners.length > 0 && <div className="space-y-2 pt-2">{storeBanners.map((b)=><div key={b.id} className="flex items-center gap-3 bg-white border border-sky-100 rounded-xl p-2.5"><img src={b.image_url} alt="" className="w-20 h-10 rounded-lg object-cover"/><div className="flex-1 min-w-0"><div className="text-xs font-bold truncate">{b.title}</div><div className="text-[10px] text-slate-400">{b.active ? 'ظاهر حالياً' : 'مخفي'}</div></div><button type="button" onClick={()=>toggleStoreBanner(b.id,b.active)} className="px-2.5 py-1.5 rounded-lg bg-slate-100 text-[10px] font-bold">{b.active?'إخفاء':'إظهار'}</button><button type="button" onClick={()=>deleteStoreBanner(b.id)} className="p-2 rounded-lg text-rose-600 hover:bg-rose-50"><Trash2 className="w-4 h-4"/></button></div>)}</div>}
                 </div>
 
                 {/* Announcement Banner Editor */}
