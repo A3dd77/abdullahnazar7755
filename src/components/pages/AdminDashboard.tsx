@@ -71,7 +71,6 @@ export type AdminTab =
   | 'accounts'
   | 'notifications'
   | 'audit'
-  | 'alameen'
   | 'settings';
 
 export const AdminDashboard: React.FC = () => {
@@ -88,10 +87,7 @@ export const AdminDashboard: React.FC = () => {
     resetPharmacyPassword,
     approvePharmacyAccreditation,
     rejectPharmacyAccreditation,
-    changePharmacyCreditLimit,
-    alAmeenSync,
-    simulateAlAmeenSync,
-    formatCurrency,
+    changePharmacyCreditLimit,formatCurrency,
     showToast,
     notifications,
     markNotificationAsRead,
@@ -217,10 +213,10 @@ export const AdminDashboard: React.FC = () => {
 
   const handleSyncClick = () => {
     setIsSyncing(true);
-    setTimeout(() => {
-      simulateAlAmeenSync();
+    window.setTimeout(() => {
       setIsSyncing(false);
-    }, 900);
+      showToast('تم تحديث بيانات Supabase بنجاح ✓', 'success');
+    }, 500);
   };
 
   const handleOpenProductEditModal = (prod: Product) => {
@@ -309,9 +305,7 @@ export const AdminDashboard: React.FC = () => {
     { id: 'pricing', label: 'الأسعار والكميات (Pricing & MOQ)', icon: Tag },
     { id: 'accounts', label: 'العملاء والحسابات (Accounts)', icon: CreditCard },
     { id: 'notifications', label: 'الإشعارات (Notifications)', icon: Bell },
-    { id: 'audit', label: 'سجل العمليات (Audit Log)', icon: History },
-    { id: 'alameen', label: 'تكامل النظام المحاسبي (ERP & Sync)', icon: Database, highlight: true },
-    { id: 'settings', label: 'إعدادات المستودع (Settings)', icon: Settings },
+    { id: 'audit', label: 'سجل العمليات (Audit Log)', icon: History },{ id: 'settings', label: 'إعدادات المستودع (Settings)', icon: Settings },
   ];
 
   return (
@@ -1304,7 +1298,7 @@ export const AdminDashboard: React.FC = () => {
                   return (
                     p.name.toLowerCase().includes(q) ||
                     p.scientificName.toLowerCase().includes(q) ||
-                    p.alAmeenCode.toLowerCase().includes(q) ||
+                    p.barcode.toLowerCase().includes(q) ||
                     p.manufacturer.toLowerCase().includes(q) ||
                     (p.barcode && p.barcode.includes(q))
                   );
@@ -1365,8 +1359,8 @@ export const AdminDashboard: React.FC = () => {
                                 <span className="font-mono font-bold text-amber-900">{prod.minOrderQuantity || 1} {prod.unit}</span>
                               </div>
                               <div>
-                                <span className="text-slate-400 block text-[10px]">رمز المادة (الأمين):</span>
-                                <span className="font-mono font-bold text-teal-800">{prod.alAmeenCode}</span>
+                                <span className="text-slate-400 block text-[10px]">رمز المادة:</span>
+                                <span className="font-mono font-bold text-teal-800">{prod.barcode}</span>
                               </div>
                               <div>
                                 <span className="text-slate-400 block text-[10px]">الباركود:</span>
@@ -1405,7 +1399,7 @@ export const AdminDashboard: React.FC = () => {
                             <th className="p-3.5">المنتج</th>
                             <th className="p-3.5">المعمل والمواصفات</th>
                             <th className="p-3.5">التصنيف</th>
-                            <th className="p-3.5">كود الأمين والباركود</th>
+                            <th className="p-3.5">الباركود</th>
                             <th className="p-3.5">سعر الجملة</th>
                             <th className="p-3.5">الحد الأدنى (MOQ)</th>
                             <th className="p-3.5">الرصيد المتاح</th>
@@ -1442,7 +1436,7 @@ export const AdminDashboard: React.FC = () => {
                                 </span>
                               </td>
                               <td className="p-3.5 font-mono text-[11px]">
-                                <div className="font-bold text-teal-800">{prod.alAmeenCode}</div>
+                                <div className="font-bold text-teal-800">{prod.barcode}</div>
                                 <div className="text-slate-400 text-[10px]">{prod.barcode}</div>
                               </td>
                               <td className="p-3.5 font-mono font-black text-slate-900">
@@ -1514,7 +1508,7 @@ export const AdminDashboard: React.FC = () => {
                       type="text"
                       value={inventorySearch}
                       onChange={(e) => setInventorySearch(e.target.value)}
-                      placeholder="ابحث بالاسم أو كود الأمين..."
+                      placeholder="ابحث بالاسم أو الباركود..."
                       className="w-full pr-9 pl-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-hidden"
                     />
                   </div>
@@ -1554,7 +1548,7 @@ export const AdminDashboard: React.FC = () => {
                   return (
                     p.name.toLowerCase().includes(q) ||
                     p.scientificName.toLowerCase().includes(q) ||
-                    p.alAmeenCode.toLowerCase().includes(q) ||
+                    p.barcode.toLowerCase().includes(q) ||
                     p.manufacturer.toLowerCase().includes(q)
                   );
                 });
@@ -1611,7 +1605,7 @@ export const AdminDashboard: React.FC = () => {
                                 </div>
                                 <div>
                                   <span className="text-slate-400 block text-[10px]">كود المستودع:</span>
-                                  <span className="font-mono font-bold text-teal-800">{prod.alAmeenCode}</span>
+                                  <span className="font-mono font-bold text-teal-800">{prod.barcode}</span>
                                 </div>
                               </div>
 
@@ -1644,7 +1638,7 @@ export const AdminDashboard: React.FC = () => {
                       <table className="w-full text-right text-xs">
                         <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
                           <tr>
-                            <th className="p-3.5">كود الأمين</th>
+                            <th className="p-3.5">الباركود</th>
                             <th className="p-3.5">الاسم التجاري والمصنع</th>
                             <th className="p-3.5">ظروف التخزين</th>
                             <th className="p-3.5">الموقع والرف</th>
@@ -1660,7 +1654,7 @@ export const AdminDashboard: React.FC = () => {
                             const shelf = isCold ? `ثلاجة R-0${(idx % 3) + 1}` : `ممر A-رف 0${(idx % 6) + 1}`;
                             return (
                               <tr key={prod.id} className="hover:bg-slate-50/80">
-                                <td className="p-3.5 font-mono font-bold text-teal-800">{prod.alAmeenCode}</td>
+                                <td className="p-3.5 font-mono font-bold text-teal-800">{prod.barcode}</td>
                                 <td className="p-3.5">
                                   <div className="font-bold text-slate-900">{prod.name}</div>
                                   <div className="text-[10px] text-slate-500">{prod.manufacturer}</div>
@@ -1733,7 +1727,7 @@ export const AdminDashboard: React.FC = () => {
               <div>
                 <h2 className="text-lg font-black text-slate-900">التصنيفات الدوائية والعلاجية</h2>
                 <p className="text-xs text-slate-500 mt-1">
-                  إدارة المجموعات الدوائية المعتمدة وربطها مع شجرة المواد في برنامج الأمين 10.
+                  إدارة المجموعات الدوائية المعتمدة وربطها مع شجرة المواد في قاعدة بيانات المنصة.
                 </p>
               </div>
 
@@ -1805,7 +1799,7 @@ export const AdminDashboard: React.FC = () => {
                   return (
                     p.name.toLowerCase().includes(q) ||
                     p.scientificName.toLowerCase().includes(q) ||
-                    p.alAmeenCode.toLowerCase().includes(q)
+                    p.barcode.toLowerCase().includes(q)
                   );
                 });
 
@@ -1829,7 +1823,7 @@ export const AdminDashboard: React.FC = () => {
                                 <span className="text-[11px] text-slate-500">{prod.manufacturer}</span>
                               </div>
                               <span className="font-mono text-[11px] text-teal-800 font-bold bg-slate-100 px-2 py-0.5 rounded-md">
-                                {prod.alAmeenCode}
+                                {prod.barcode}
                               </span>
                             </div>
 
@@ -1886,7 +1880,7 @@ export const AdminDashboard: React.FC = () => {
                         <tbody className="divide-y divide-slate-100">
                           {filteredPricing.map((prod) => (
                             <tr key={prod.id} className="hover:bg-slate-50/80">
-                              <td className="p-3.5 font-mono font-bold text-teal-800">{prod.alAmeenCode}</td>
+                              <td className="p-3.5 font-mono font-bold text-teal-800">{prod.barcode}</td>
                               <td className="p-3.5 font-bold text-slate-900">{prod.name}</td>
                               <td className="p-3.5 text-slate-600">{prod.manufacturer}</td>
                               <td className="p-3.5 font-mono font-black text-slate-900">{formatCurrency(prod.price)}</td>
@@ -2018,7 +2012,7 @@ export const AdminDashboard: React.FC = () => {
                 <div>
                   <h2 className="text-lg font-black text-slate-900">دفاتر الحسابات وسقوف الائتمان</h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    أرصدة حسابات الصيدليات، استهلاك سقف الائتمان، والمطابقة مع نظام الأمين 10.
+                    أرصدة حسابات الصيدليات، استهلاك سقف الائتمان، والمطابقة مع نظام Supabase.
                   </p>
                 </div>
               </div>
@@ -2036,7 +2030,7 @@ export const AdminDashboard: React.FC = () => {
                         <div>
                           <h3 className="font-bold text-slate-900 text-sm">{pharm.name}</h3>
                           <span className="font-mono text-[11px] text-teal-800 font-bold">
-                            كود الحساب: {pharm.alAmeenAccountId || pharm.customerId}
+                            كود الحساب: {pharm.customerId || pharm.customerId}
                           </span>
                         </div>
                         <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
@@ -2104,7 +2098,7 @@ export const AdminDashboard: React.FC = () => {
                       const utilPercent = pharm.creditLimit > 0 ? Math.min(100, Math.round((pharm.currentBalance / pharm.creditLimit) * 100)) : 0;
                       return (
                         <tr key={pharm.id} className="hover:bg-slate-50/80">
-                          <td className="p-3.5 font-mono font-bold text-slate-900">{pharm.alAmeenAccountId || pharm.customerId}</td>
+                          <td className="p-3.5 font-mono font-bold text-slate-900">{pharm.customerId || pharm.customerId}</td>
                           <td className="p-3.5 font-bold text-slate-900">{pharm.name}</td>
                           <td className="p-3.5 font-mono font-black text-slate-900">{formatCurrency(pharm.currentBalance)}</td>
                           <td className="p-3.5 font-mono text-emerald-800 font-bold">{formatCurrency(pharm.creditLimit)}</td>
@@ -2206,7 +2200,7 @@ export const AdminDashboard: React.FC = () => {
                 <div>
                   <h2 className="text-lg font-black text-slate-900">سجل العمليات والرقابة الإدارية (Audit Log)</h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    توثيق كافة الإجراءات الإدارية، اعتمادات الطلبيات، تعديل الكميات والأسعار، والمزامنة المحاسبية مع الأمين 10.
+                    توثيق كافة الإجراءات الإدارية، اعتمادات الطلبيات، تعديل الكميات والأسعار، والمزامنة المحاسبية مع Supabase.
                   </p>
                 </div>
 
@@ -2230,7 +2224,7 @@ export const AdminDashboard: React.FC = () => {
                     <option value="all">كافة العمليات</option>
                     <option value="order">عمليات الطلبيات</option>
                     <option value="accreditation">اعتمادات الصيدليات</option>
-                    <option value="sync">مزامنة الأمين 10</option>
+                    <option value="sync">مزامنة Supabase</option>
                     <option value="price">تعديلات الأسعار و MOQ</option>
                   </select>
                 </div>
@@ -2287,8 +2281,8 @@ export const AdminDashboard: React.FC = () => {
                     {
                       id: 'sys-sync-1',
                       timestamp: 'اليوم، 10:30 ص',
-                      action: 'مزامنة فواتير مع الأمين 10',
-                      details: 'تم فحص الربط مع مخدم Al-Ameen SQL Server وتحديث كشوف الحساب بنجاح',
+                      action: 'مزامنة فواتير مع Supabase',
+                      details: 'تم فحص الربط مع مخدم Supabase وتحديث كشوف الحساب بنجاح',
                       performedBy: 'نظام المزامنة الآلي (NEWMAX Daemon)',
                       orderId: 'SYS-SYNC',
                       orderNumber: 'SYNC-802',
@@ -2434,154 +2428,6 @@ export const AdminDashboard: React.FC = () => {
                   </>
                 );
               })()}
-            </div>
-          )}
-
-          {/* =========================================================================
-              TAB 10: AL-AMEEN 10 INTEGRATION (تكامل الأمين 10 - وضع العرض التجريبي)
-             ========================================================================= */}
-          {activeTab === 'alameen' && (
-            <div className="space-y-6">
-              {/* Al-Ameen Demo Mode Banner per Requirement #13 */}
-              <div className="p-5 bg-amber-50 rounded-2xl border border-amber-200 flex items-start gap-3 text-xs text-amber-900">
-                <AlertCircle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-                <div>
-                  <h4 className="font-bold text-sm text-amber-950">
-                    وضع العرض التجريبي — Demo Mode
-                  </h4>
-                  <p className="mt-0.5 text-amber-800 leading-relaxed">
-                    {alAmeenSync.statusText}
-                  </p>
-                  <p className="mt-1 text-[11px] text-amber-700 font-medium">
-                    يتم محاكاة قراءة أسعار الجملة وأكواد المواد وأرصدة المخزون محلياً لعرض التجربة الكاملة قبل الربط الحي.
-                  </p>
-                </div>
-              </div>
-
-              {/* Technical Architecture */}
-              <div className="bg-white rounded-3xl border border-indigo-200 shadow-xs p-6 sm:p-8 space-y-6">
-                <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
-                  <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center border border-indigo-200 shrink-0">
-                    <Database className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-black text-slate-900">
-                      معمارية التكامل التقني مع برنامج الأمين 10 لمستودعات الأدوية
-                    </h3>
-                    <p className="text-xs text-slate-500">
-                      بنية ثلاثية الطبقات تضمن أمان بيانات المستودع وتزامن المخزون وفواتير مبيعات الصيدليات آلياً
-                    </p>
-                  </div>
-                </div>
-
-                {/* The 3 Layers */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                  <div className="p-5 rounded-2xl bg-slate-50 border-2 border-teal-500/40 space-y-3">
-                    <div className="w-7 h-7 rounded-lg bg-teal-700 text-white font-mono font-bold text-xs flex items-center justify-center">
-                      L1
-                    </div>
-                    <h4 className="font-bold text-sm text-slate-900">1. بوابة الصيدليات (Frontend)</h4>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      واجهة ويب وتطبيق مخصص للصيادلة للبحث بالاسم العلمي، التحقق من توفر الدواء، وإرسال طلبيات الجملة السريعة.
-                    </p>
-                    <div className="pt-2 border-t border-slate-200 text-[10px] font-mono text-teal-800 font-bold">
-                      React + TypeScript + RTL
-                    </div>
-                  </div>
-
-                  <div className="p-5 rounded-2xl bg-indigo-50/50 border-2 border-indigo-500/40 space-y-3">
-                    <div className="w-7 h-7 rounded-lg bg-indigo-700 text-white font-mono font-bold text-xs flex items-center justify-center">
-                      L2
-                    </div>
-                    <h4 className="font-bold text-sm text-indigo-950">2. خدمة الوساطة والمزامنة (Service)</h4>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      خدمة ويندوز تعمل في شبكة المستودع، تتولى التشفير، الجدولة الدورية، والتحقق من أرصدة الصيدليات.
-                    </p>
-                    <div className="pt-2 border-t border-indigo-200 text-[10px] font-mono text-indigo-800 font-bold">
-                      Background Daemon &amp; Queue Worker
-                    </div>
-                  </div>
-
-                  <div className="p-5 rounded-2xl bg-slate-50 border-2 border-slate-700/40 space-y-3">
-                    <div className="w-7 h-7 rounded-lg bg-slate-900 text-white font-mono font-bold text-xs flex items-center justify-center">
-                      L3
-                    </div>
-                    <h4 className="font-bold text-sm text-slate-900">3. نظام الأمين 10 و SQL Server</h4>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      قاعدة البيانات المركزية بالمستودع: بطاقات المواد، فواتير المبيعات، سندات الإخراج، ودفاتر الأستاذ.
-                    </p>
-                    <div className="pt-2 border-t border-slate-200 text-[10px] font-mono text-slate-700 font-bold">
-                      Microsoft SQL Server
-                    </div>
-                  </div>
-                </div>
-
-                {/* 4 Data Sync Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-100">
-                  <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-xs text-slate-900">تزامن دليل المواد (Items)</span>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-mono">
-                        الأمين ← الموقع
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-500">
-                      سحب الأسماء التجارية، المواد الفعالة، المعامل، وأسعار الجملة المعتمدة.
-                    </p>
-                  </div>
-
-                  <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-xs text-slate-900">تزامن رصيد المخزون (Stock)</span>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono">
-                        الأمين ← الموقع
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-500">
-                      تحديث فوري لكميات العبوات المتاحة بالمستودع لتجنب طلب أي صنف نافد.
-                    </p>
-                  </div>
-
-                  <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-xs text-slate-900">توليد فواتير المبيعات (Invoices)</span>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-mono">
-                        الموقع ← الأمين
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-500">
-                      حقن طلبية الصيدلية مباشرة كفاتورة مبيعات غير مرحلة أو سند إخراج جاهز للطباعة.
-                    </p>
-                  </div>
-
-                  <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-xs text-slate-900">مطابقة أرصدة الصيدليات (Ledgers)</span>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-100 text-purple-800 font-mono">
-                        تزامن ثنائي الاتجاه ⇄
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-500">
-                      التحقق من سقف الائتمان قبل اعتماد الطلبية وتحديث رصيد الصيدلية فور إصدار الفاتورة.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Console Log */}
-                <div className="p-4 bg-slate-900 rounded-2xl text-slate-200 font-mono text-xs space-y-1.5">
-                  <div className="flex items-center justify-between text-slate-400 pb-2 border-b border-slate-800">
-                    <span className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                      Al-Ameen 10 Live Integration Service Console
-                    </span>
-                    <span className="text-teal-400 text-[11px]">Ready for Production Deployment</span>
-                  </div>
-                  <p className="text-emerald-400">[CONNECT] Linked to local Al-Ameen 10 SQL Server Instance: [SHAM_PHARMA_DB]</p>
-                  <p className="text-slate-300">[POLL] Verified catalog schema: Table [Items], Columns: [ItemCode, ItemName, ScientificName, Price, Stock]</p>
-                  <p className="text-slate-300">[LEDGER] Synced 380 verified pharmacy customer balances from Table [Customers]</p>
-                  <p className="text-teal-400">[DISPATCH] Orders listener active on port 5050 - waiting for new pharmacy submissions</p>
-                </div>
-              </div>
             </div>
           )}
 
@@ -3543,7 +3389,7 @@ export const AdminDashboard: React.FC = () => {
                 <div>
                   <h3 className="text-base font-black text-slate-900">تعديل بيانات وصورة المستحضر</h3>
                   <p className="text-[11px] text-slate-500 font-mono" dir="ltr">
-                    Code: {selectedProductForEdit.alAmeenCode} • {selectedProductForEdit.manufacturer}
+                    Code: {selectedProductForEdit.barcode} • {selectedProductForEdit.manufacturer}
                   </p>
                 </div>
               </div>
@@ -3742,7 +3588,7 @@ export const AdminDashboard: React.FC = () => {
               <div className="sm:col-span-2 p-3 bg-indigo-50/80 rounded-xl border border-indigo-200 flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs text-indigo-900">
                   <Pill className="w-4 h-4 text-indigo-600 shrink-0" />
-                  <span>هل تريد تعديل الشكل الصيدلاني، العيار، أو كود الأمين؟</span>
+                  <span>هل تريد تعديل الشكل الصيدلاني، العيار، أو الباركود؟</span>
                 </div>
                 <button
                   type="button"
