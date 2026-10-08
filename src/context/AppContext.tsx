@@ -1468,7 +1468,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         addNotification,
         newOrderAlert,
         dismissNewOrderAlert,
-        triggerSimulatedNewOrder,
         userRole,
         currentPharmacy,
         loginAsPharmacy,
