@@ -1209,7 +1209,7 @@ export const AdminDashboard: React.FC = () => {
                 <div>
                   <h2 className="text-lg font-black text-slate-900">دليل المنتجات والأصناف الدوائية والتجميلية (Products)</h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    استعراض وتدقيق بيانات المنتجات، أكواد الباركود والأمين، والمواصفات الصيدلانية.
+                    استعراض وتدقيق بيانات المنتجات، أكواد الباركود، والمواصفات الصيدلانية.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -2084,7 +2084,7 @@ export const AdminDashboard: React.FC = () => {
                 <table className="w-full text-right text-xs">
                   <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
                     <tr>
-                      <th className="p-3.5">كود الحساب (الأمين)</th>
+                      <th className="p-3.5">كود العميل</th>
                       <th className="p-3.5">الصيدلية</th>
                       <th className="p-3.5">رصيد الحساب المدين</th>
                       <th className="p-3.5">سقف الائتمان الممنوح</th>
