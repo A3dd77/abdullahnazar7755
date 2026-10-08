@@ -27,7 +27,7 @@ import {
   CreditCard,
   Phone,
 } from 'lucide-react';
-import { MOCK_CATEGORIES } from '../../data/mockData';
+import { CATALOG_CATEGORIES } from '../../data/catalogCategories';
 import { ProductCard } from '../ProductCard';
 import { Category, Product } from '../../types';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
