@@ -463,15 +463,28 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const updateWarehouseConfig = (updates: Partial<WarehouseConfig>) => {
     setWarehouseConfig((prev) => {
       const updated = { ...prev, ...updates };
-      try {
-        localStorage.setItem('newmax_warehouse_config_v2', JSON.stringify(updated));
-      } catch {
-        // ignore
+      try { localStorage.setItem('newmax_warehouse_config_v2', JSON.stringify(updated)); } catch {}
+      if (supabase) {
+        void supabase.from('site_settings').upsert({
+          key: 'warehouse',
+          value: updated,
+          updated_by: null,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: 'key' }).then(({ error }) => {
+          if (error) showToast('تم تحديث الواجهة محلياً لكن تعذر حفظ الإعدادات في Supabase: ' + error.message, 'error');
+        });
       }
       return updated;
     });
     showToast('تم تحديث إعدادات وهوية المستودع بنجاح ✓', 'success');
   };
+
+  useEffect(() => {
+    if (!supabase) return;
+    void supabase.from('site_settings').select('value').eq('key','warehouse').maybeSingle().then(({data}) => {
+      if (data?.value) setWarehouseConfig((prev) => ({ ...prev, ...(data.value as Partial<WarehouseConfig>) }));
+    });
+  }, []);
 
   const resetWarehouseConfig = () => {
     setWarehouseConfig(WAREHOUSE_CONFIG);
