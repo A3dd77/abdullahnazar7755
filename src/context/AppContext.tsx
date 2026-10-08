@@ -186,36 +186,6 @@ const RECENT_STORAGE_KEY = 'medlink_pharma_recent_v2';
 const PHARMACIES_STORAGE_KEY = 'medlink_pharma_accounts_v2';
 const NOTIFICATIONS_STORAGE_KEY = 'medlink_pharma_notifications_v2';
 
-const INITIAL_NOTIFICATIONS: InAppNotification[] = [
-  {
-    id: 'notif-1',
-    orderId: 'ORD-10482',
-    title: 'طلب جديد بانتظار المراجعة (ORD-10482)',
-    message: 'قدمت صيدلية الشفاء طلبية جديدة بقيمة 6,150,000 ل.س بانتظار اعتماد المستودع.',
-    timestamp: '2026-09-17 18:43',
-    read: false,
-    type: 'new_order',
-  },
-  {
-    id: 'notif-2',
-    orderId: 'ORD-10478',
-    title: 'تعديل أصناف الطلبية (ORD-10478)',
-    message: 'تم تعديل كمية سيتامول من قبل إدارة المستودع حسب المتوفر.',
-    timestamp: '2026-09-16 11:45',
-    read: true,
-    type: 'order_modified',
-  },
-  {
-    id: 'notif-3',
-    orderId: 'ORD-10476',
-    title: 'تم تسليم الطلبية (ORD-10476)',
-    message: 'تم تسليم الطلبية بنجاح لصيدلية الحياة مع استلام إشعار الدفع.',
-    timestamp: '2026-09-16 15:30',
-    read: true,
-    type: 'order_delivered',
-  },
-];
-
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [currentPage, setCurrentPage] = useState<PageView>('home');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -236,15 +206,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [isWhatsAppModalOpen, setIsWhatsAppModalOpen] = useState<boolean>(false);
 
   // Notifications
-  const [notifications, setNotifications] = useState<InAppNotification[]>(() => {
-    try {
-      const saved = localStorage.getItem(NOTIFICATIONS_STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
-    } catch {
-      // fallback
-    }
-    return INITIAL_NOTIFICATIONS;
-  });
+  const [notifications, setNotifications] = useState<InAppNotification[]>([]);
 
   // Persist notifications
   useEffect(() => {
@@ -300,41 +262,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   });
 
   // Pharmacies
-  const [pharmacies, setPharmacies] = useState<PharmacyAccount[]>(() => {
-    try {
-      const saved = localStorage.getItem(PHARMACIES_STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
-    } catch {
-      // ignore
-    }
-    return MOCK_PHARMACIES;
-  });
-  const [currentPharmacy, setCurrentPharmacy] = useState<PharmacyAccount | null>(() => {
-    try {
-      const saved = localStorage.getItem(PHARMACIES_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        return parsed[0] || MOCK_PHARMACIES[0];
-      }
-    } catch {
-      // ignore
-    }
-    return MOCK_PHARMACIES[0]; // 'صيدلية الشفاء' DEMO-10452
-  });
+  const [pharmacies, setPharmacies] = useState<PharmacyAccount[]>([]);
+  const [currentPharmacy, setCurrentPharmacy] = useState<PharmacyAccount | null>(null);
 
   // Products with local storage persistence
-  const [products, setProducts] = useState<Product[]>(() => {
-    try {
-      const saved = localStorage.getItem('newmax_pharma_products_v2');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {
-      // ignore
-    }
-    return MOCK_PRODUCTS;
-  });
+  const [products, setProducts] = useState<Product[]>([]);
 
   // Custom Accreditation Requirements
   const DEFAULT_ACCREDITATION_REQUIREMENTS: AccreditationRequirement[] = [
@@ -460,7 +392,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     } catch {
       // ignore
     }
-    return WAREHOUSE_CONFIG;
+    return DEFAULT_WAREHOUSE_CONFIG;
   });
 
   const updateWarehouseConfig = (updates: Partial<WarehouseConfig>) => {
@@ -504,7 +436,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }, []);
 
   const resetWarehouseConfig = () => {
-    setWarehouseConfig(WAREHOUSE_CONFIG);
+    setWarehouseConfig(DEFAULT_WAREHOUSE_CONFIG);
     try {
       localStorage.removeItem('newmax_warehouse_config_v2');
     } catch {
@@ -521,7 +453,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     } catch {
       // ignore
     }
-    return [MOCK_PRODUCTS[0], MOCK_PRODUCTS[1], MOCK_PRODUCTS[3]];
+    return [];
   });
 
   const addRecentlyViewed = (product: Product) => {
@@ -538,23 +470,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   // Orders
-  const [orders, setOrders] = useState<Order[]>(() => {
-    try {
-      const saved = localStorage.getItem(ORDERS_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length >= 8 && parsed[0]?.timeline) {
-          return parsed;
-        }
-      }
-    } catch {
-      // fallback
-    }
-    return MOCK_ORDERS;
-  });
+  const [orders, setOrders] = useState<Order[]>([]);
 
   // Invoices
-  const [invoices] = useState<Invoice[]>(MOCK_INVOICES);
+  const [invoices] = useState<Invoice[]>([]);
 
 
   // Supabase is the production source of truth. Local state is only a UI cache/fallback.
@@ -1787,7 +1706,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     lines.push('يرجى تأكيد الاستلام ومراجعة الفاتورة مع مندوب التوزيع.');
 
     const fullText = lines.join('\n');
-    const cleanNumber = WAREHOUSE_CONFIG.whatsapp.replace(/[^0-9]/g, '');
+    const cleanNumber = warehouseConfig.whatsapp.replace(/[^0-9]/g, '');
     const encoded = encodeURIComponent(fullText);
     const url = `https://wa.me/${cleanNumber}?text=${encoded}`;
 
