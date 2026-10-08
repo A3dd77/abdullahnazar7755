@@ -117,35 +117,6 @@ export const LoginPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Quick Autofill Buttons for Testing */}
-          <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200/80 space-y-1.5">
-            <div className="text-[11px] text-slate-500 font-medium">تجربة سريعة للحسابات المعتمدة:</div>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setIdentifier('admin@newmax.sy');
-                  setPassword('Admin2026!');
-                  setErrorMsg('');
-                }}
-                className="px-2.5 py-1 text-[11px] font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-lg transition-colors cursor-pointer"
-              >
-                حساب إدارة المستودع (admin)
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIdentifier('pharmacy@newmax.sy');
-                  setPassword('Pharmacy123!');
-                  setErrorMsg('');
-                }}
-                className="px-2.5 py-1 text-[11px] font-bold bg-white hover:bg-slate-100 text-sky-700 border border-sky-300 rounded-lg transition-colors cursor-pointer"
-              >
-                حساب صيدلية الشفاء (pharmacy)
-              </button>
-            </div>
-          </div>
-
           {/* Remember Me & Forgot Password */}
           <div className="flex items-center justify-between text-xs pt-1">
             <label className="flex items-center gap-2 cursor-pointer text-slate-600 font-medium">
