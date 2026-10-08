@@ -20,7 +20,7 @@ export interface Product {
   isFeatured?: boolean;
   tags?: ('popular' | 'new' | 'in_stock' | 'wholesale_deal')[];
   image: string;
-  hiddenFields?: string[]; // قائمة الحقول المخفية أو الملغى عرضها في بطاقة المواصفات (مثل alAmeenCode, barcode, packageSize, form, strength, unit, storage)
+  hiddenFields?: string[]; // قائمة الحقول المخفية أو الملغى عرضها في بطاقة المواصفات (مثل barcode, packageSize, form, strength, unit, storage)
   bonusOffer?: string;
   hasOffer?: boolean;
 }
