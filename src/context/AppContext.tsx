@@ -97,7 +97,6 @@ interface AppContextType {
   // New Order Alert for Admin
   newOrderAlert: { order: Order; visible: boolean } | null;
   dismissNewOrderAlert: () => void;
-  triggerSimulatedNewOrder: () => void;
 
   // Auth / Role State
   userRole: UserRole;
