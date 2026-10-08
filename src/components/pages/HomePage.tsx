@@ -42,6 +42,7 @@ export const HomePage: React.FC = () => {
     formatCurrency,
     orders,
     openOrderDetails,
+    warehouseConfig,
   } = useApp();
 
   // Search & category state for Pharmacy Store view
@@ -49,6 +50,28 @@ export const HomePage: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [storeBanners, setStoreBanners] = useState<Array<{ id:string; title:string; subtitle?:string; image_url:string; link_url?:string; cta_label?:string }>>([]);
   const [bannerIndex, setBannerIndex] = useState(0);
+  const [homepageSettings, setHomepageSettings] = useState({
+    heroTitle: 'منصة التوريد الدوائي والتجميلي للصيدليات',
+    heroSubtitle: '{homepageSettings.heroSubtitle}',
+    heroCta: 'تصفح الأدوية',
+    heroLink: '/products',
+    showHero: true,
+    showCategories: true,
+    showFeatured: true,
+    showOffers: true,
+    showRecentlyViewed: true,
+    showTrustSection: true,
+    showAnnouncement: false,
+    announcementText: '',
+    announcementLink: '/products',
+  });
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    void supabase.from('site_settings').select('value').eq('key','homepage').maybeSingle().then(({data}) => {
+      if (data?.value) setHomepageSettings((prev) => ({ ...prev, ...(data.value as Partial<typeof prev>) }));
+    });
+  }, []);
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
@@ -119,7 +142,7 @@ export const HomePage: React.FC = () => {
               <div className="space-y-4">
                 <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white leading-tight">
                   NEWMAX <br />
-                  <span className="text-cyan-400">منصة التوريد الدوائي والتجميلي للصيدليات</span>
+                  <span className="text-cyan-400">{homepageSettings.heroTitle}</span>
                 </h1>
                 <p className="text-base sm:text-lg text-slate-300 leading-relaxed max-w-2xl font-normal">
                   نوفر للصيدليات المعتمدة تجربة أسرع وأسهل لطلب المنتجات الدوائية والتجميلية ومتابعة الطلبات.
@@ -152,7 +175,7 @@ export const HomePage: React.FC = () => {
               <div className="pt-4 border-t border-slate-800 flex flex-wrap items-center gap-4 text-xs text-slate-400">
                 <span className="flex items-center gap-1.5 text-teal-300 font-semibold">
                   <CheckCircle2 className="w-4 h-4 text-teal-400 shrink-0" />
-                  <span>{WAREHOUSE_CONFIG.licenseNumber}</span>
+                  <span>{warehouseConfig.licenseNumber}</span>
                 </span>
                 <span>•</span>
                 <span>الأسعار والكميات مخصصة حصراً للصيدليات والمشافي المرخصة</span>
@@ -417,12 +440,12 @@ export const HomePage: React.FC = () => {
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <a
-                href={`tel:${WAREHOUSE_CONFIG.phone}`}
+                href={`tel:${warehouseConfig.phone}`}
                 className="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-800 text-xs font-bold hover:bg-slate-100 transition-colors flex items-center gap-2"
                 dir="ltr"
               >
                 <Phone className="w-3.5 h-3.5 text-teal-700" />
-                <span>{WAREHOUSE_CONFIG.phone}</span>
+                <span>{warehouseConfig.phone}</span>
               </a>
               <button
                 type="button"
