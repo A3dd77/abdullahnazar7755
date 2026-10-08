@@ -31,7 +31,7 @@ export const ProductsPage: React.FC = () => {
           const matchScientific = product.scientificName.toLowerCase().includes(q);
           const matchManufacturer = product.manufacturer.toLowerCase().includes(q);
           const matchBarcode = product.barcode.includes(q);
-          const matchCode = product.alAmeenCode.toLowerCase().includes(q);
+          const matchCode = product.barcode.toLowerCase().includes(q);
           if (!matchName && !matchScientific && !matchManufacturer && !matchBarcode && !matchCode) {
             return false;
           }
