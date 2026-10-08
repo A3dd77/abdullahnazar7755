@@ -76,7 +76,7 @@ export const HomePage: React.FC = () => {
         (p) =>
           p.name.toLowerCase().includes(q) ||
           p.scientificName.toLowerCase().includes(q) ||
-          p.alAmeenCode.toLowerCase().includes(q) ||
+          p.barcode.toLowerCase().includes(q) ||
           p.manufacturer.toLowerCase().includes(q)
       );
     }
@@ -183,9 +183,7 @@ export const HomePage: React.FC = () => {
                         <div className="text-[11px] text-slate-400">مخزون دوائي وتجميلي مفحوص ومرخص</div>
                       </div>
                     </div>
-                    <span className="text-[10px] font-mono text-teal-400 bg-teal-950/60 px-2 py-1 rounded border border-teal-800/40">
-                      Al-Ameen Ready
-                    </span>
+                    <span className="text-[10px] font-mono text-teal-400 bg-teal-950/60 px-2 py-1 rounded border border-teal-800/40">Supabase Live</span>
                   </div>
 
                   <div className="flex items-center justify-center text-slate-600">
@@ -270,9 +268,9 @@ export const HomePage: React.FC = () => {
               <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-100">
                 <RefreshCw className="w-6 h-6" />
               </div>
-              <h3 className="font-black text-slate-900 text-base">تكامل نظام الأمين 10</h3>
+              <h3 className="font-black text-slate-900 text-base">بيانات المنصة لحظيًا</h3>
               <p className="text-xs text-slate-500 leading-relaxed">
-                فواتير مبيعات وسندات تسليم مطابقة تماماً لقيود المحاسبة وسقوف الائتمان الخاصة بصيدليتكم.
+                طلبات وفواتير وحسابات ائتمانية محفوظة ومحمية داخل المنصة.
               </p>
             </div>
 
