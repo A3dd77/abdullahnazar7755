@@ -1,4 +1,4 @@
-import { Product, Category, PharmacyAccount, Order, Invoice, WarehouseConfig, AlAmeenSyncStatus } from '../types';
+import { Product, Category, PharmacyAccount, Order, Invoice, WarehouseConfig } from '../types';
 
 export const WAREHOUSE_CONFIG: WarehouseConfig = {
   name: 'NEWMАX',
@@ -112,7 +112,6 @@ export const MOCK_PRODUCTS: Product[] = [
     minOrderQuantity: 5,
     storage: 'يحفظ في درجة حرارة دون 25 مئوية بمكان جاف',
     barcode: '6210010041231',
-    alAmeenCode: 'ITM-TAM-101',
     description: 'مسكن للآلام الخفيفة والمتوسطة وخافض للحرارة واسع الاستخدام في البروتوكولات الصيدلانية الأساسية.',
     isFeatured: true,
     image: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=600&auto=format&fit=crop&q=80',
@@ -133,7 +132,6 @@ export const MOCK_PRODUCTS: Product[] = [
     minOrderQuantity: 5,
     storage: 'يحفظ في مكان بارد وجاف بعيداً عن الرطوبة وأشعة الشمس المباشرة',
     barcode: '6210020084512',
-    alAmeenCode: 'ITM-ALP-204',
     description: 'مضاد حيوي واسع الطيف من زمرة البنسلينات لعلاج التهابات الجهاز التنفسي والمسالك البولية.',
     isFeatured: true,
     image: 'https://images.unsplash.com/photo-1471864190281-a93a3070b6de?w=600&auto=format&fit=crop&q=80',
@@ -154,7 +152,6 @@ export const MOCK_PRODUCTS: Product[] = [
     minOrderQuantity: 3,
     storage: 'يحفظ في عبوته الأصلية محكمة الإغلاق دون 25 درجة مئوية',
     barcode: '6210030019284',
-    alAmeenCode: 'ITM-ASI-309',
     description: 'مزيج نوعي من الأموكسيسيلين مع حمض الكلافولانيك لعلاج الانتانات البكتيرية المقاومة للبيتا لاكتاماز.',
     isFeatured: true,
     image: 'https://images.unsplash.com/photo-1550572017-edd951aa8f72?w=600&auto=format&fit=crop&q=80',
@@ -175,7 +172,6 @@ export const MOCK_PRODUCTS: Product[] = [
     minOrderQuantity: 5,
     storage: 'يحفظ دون 25 درجة مئوية، محمي من الضوء الشديد',
     barcode: '6210040093819',
-    alAmeenCode: 'ITM-UNI-402',
     description: 'جرعة عالية لعلاج عوز فيتامين د3 الحاد وهشاشة العظام وتحسين الامتصاص المعوي للكالسيوم.',
     isFeatured: true,
     image: 'https://images.unsplash.com/photo-1577401239170-897942555fb3?w=600&auto=format&fit=crop&q=80',
@@ -196,7 +192,6 @@ export const MOCK_PRODUCTS: Product[] = [
     minOrderQuantity: 5,
     storage: 'يحفظ في مكان جاف في درجة حرارة الغرفة',
     barcode: '6210050012847',
-    alAmeenCode: 'ITM-DIA-115',
     description: 'مضاد التهاب غير ستيرويدي مسكن لآلام المفاصل والصداع والأسنان وخافض فعال للحرارة.',
     isFeatured: false,
     image: 'https://images.unsplash.com/photo-1584017911766-d451b3d0e843?w=600&auto=format&fit=crop&q=80',
@@ -217,7 +212,6 @@ export const MOCK_PRODUCTS: Product[] = [
     minOrderQuantity: 5,
     storage: 'يحفظ في عبوة محكمة الإغلاق دون 25 درجة مئوية',
     barcode: '6210060083921',
-    alAmeenCode: 'ITM-UGA-501',
     description: 'مثبط لمضخة البروتون لعلاج قرحة المعدة والارتجاع المعدي المريئي والتهاب المريء.',
     isFeatured: true,
     image: 'https://images.unsplash.com/photo-1587854692152-cbe660dbde88?w=600&auto=format&fit=crop&q=80',
@@ -238,7 +232,6 @@ export const MOCK_PRODUCTS: Product[] = [
     minOrderQuantity: 3,
     storage: 'يحفظ دون 30 درجة مئوية بمكان معتم',
     barcode: '6210020055102',
-    alAmeenCode: 'ITM-ALP-610',
     description: 'حاصر لقنوات الكالسيوم لمعالجة ارتفاع ضغط الدم الشرياني والذبحة الصدرية المزمنة.',
     isFeatured: false,
     image: 'https://images.unsplash.com/photo-1550572017-edd951aa8f72?w=600&auto=format&fit=crop&q=80',
@@ -259,7 +252,6 @@ export const MOCK_PRODUCTS: Product[] = [
     minOrderQuantity: 5,
     storage: 'يحفظ في مكان جاف دون 25 درجة مئوية',
     barcode: '6210010078239',
-    alAmeenCode: 'ITM-TAM-704',
     description: 'الخط الأول لعلاج السكري من النمط الثاني لضبط مستويات السكر في الدم وتحسين حساسية الإنسولين.',
     isFeatured: true,
     image: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=600&auto=format&fit=crop&q=80',
@@ -279,7 +271,6 @@ export const MOCK_PRODUCTS: Product[] = [
     minOrderQuantity: 5,
     storage: 'يحفظ دون 25 مئوية بعيداً عن متناول الأطفال',
     barcode: '6210070034185',
-    alAmeenCode: 'ITM-BAR-812',
     description: 'مضاد هيستامين من الجيل الثاني لعلاج أعراض التهاب الأنف التحسسي والشري الجلدي.',
     isFeatured: false,
     image: 'https://images.unsplash.com/photo-1471864190281-a93a3070b6de?w=600&auto=format&fit=crop&q=80',
@@ -299,7 +290,6 @@ export const MOCK_PRODUCTS: Product[] = [
     minOrderQuantity: 5,
     storage: 'يحفظ دون 25 درجة مئوية، محمي من الضوء والتجمد',
     barcode: '6210080091823',
-    alAmeenCode: 'ITM-CHI-902',
     description: 'مسكن ومضاد التهاب حاد لحالات المغص الكلوي، ونوبات النقرس، والآلام الرثوية الشديدة.',
     isFeatured: true,
     image: 'https://images.unsplash.com/photo-1587854692152-cbe660dbde88?w=600&auto=format&fit=crop&q=80',
@@ -319,7 +309,6 @@ export const MOCK_PRODUCTS: Product[] = [
     minOrderQuantity: 10,
     storage: 'يحفظ في درجة حرارة دون 25 مئوية بمكان جاف ومعتم',
     barcode: '6210030099412',
-    alAmeenCode: 'ITM-ASI-934',
     description: 'سيفالوسبورين الجيل الثالث واسع الطيف للحقن الوريدي والعضلي في الإنتانات الشديدة بالمستشفيات.',
     isFeatured: false,
     image: 'https://images.unsplash.com/photo-1550572017-edd951aa8f72?w=600&auto=format&fit=crop&q=80',
@@ -339,7 +328,6 @@ export const MOCK_PRODUCTS: Product[] = [
     minOrderQuantity: 2,
     storage: 'يحفظ في درجة حرارة الغرفة دون 30 مئوية بعيداً عن التجميد',
     barcode: '6210090011029',
-    alAmeenCode: 'ITM-SOL-105',
     description: 'محلول وريدي إيزوتوني معقم لتعويض السوائل والشوارد الوريدي والإماهة السريرية.',
     isFeatured: false,
     image: 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?w=600&auto=format&fit=crop&q=80',
@@ -359,7 +347,6 @@ export const MOCK_PRODUCTS: Product[] = [
     minOrderQuantity: 5,
     storage: 'يحفظ دون 25 درجة مئوية',
     barcode: '6210100033214',
-    alAmeenCode: 'ITM-DOM-218',
     description: 'مرهم مرمم ومساعد لالتئام الجروح السطحية والحروق الخفيفة وسحجات الجلد لدى الرضع والبالغين.',
     isFeatured: false,
     image: 'https://images.unsplash.com/photo-1556228720-195a672e8a03?w=600&auto=format&fit=crop&q=80',
@@ -379,7 +366,6 @@ export const MOCK_PRODUCTS: Product[] = [
     minOrderQuantity: 5,
     storage: 'يحفظ في عبوة محكمة الإغلاق دون 25 مئوية',
     barcode: '6210110044521',
-    alAmeenCode: 'ITM-HAY-312',
     description: 'مضاد حيوي ماكروليدي ذو نصف عمر حيوي طويل لعلاج إنتانات الصدر والحنجرة والأنسجة الرخوة.',
     isFeatured: true,
     image: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=600&auto=format&fit=crop&q=80',
@@ -399,7 +385,6 @@ export const MOCK_PRODUCTS: Product[] = [
     minOrderQuantity: 5,
     storage: 'يحفظ الأنبوب مغلقاً بإحكام لحمايته من الرطوبة دون 25 مئوية',
     barcode: '6210060044192',
-    alAmeenCode: 'ITM-UGA-881',
     description: 'مكمل فوار داعم للجهاز المناعي ومضاد أكسدة لتقليل حدة نزلات البرد والإنفلونزا الموسمية.',
     isFeatured: false,
     image: 'https://images.unsplash.com/photo-1577401239170-897942555fb3?w=600&auto=format&fit=crop&q=80',
@@ -419,7 +404,6 @@ export const MOCK_PRODUCTS: Product[] = [
     minOrderQuantity: 3,
     storage: 'يحفظ في مكان مظلم جاف بعيداً عن الحرارة المرتفعة ومصادر الأوزون',
     barcode: '6210120099881',
-    alAmeenCode: 'ITM-MED-440',
     description: 'قفازات طبية عالية الحماية للاستخدام الصيدلاني والسريري والفحص الطبي المخبري.',
     isFeatured: false,
     image: 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?w=600&auto=format&fit=crop&q=80',
@@ -439,7 +423,6 @@ export const MOCK_PRODUCTS: Product[] = [
     minOrderQuantity: 2,
     storage: 'يحفظ في مكان جاف ومعقم لحين فتح الغلاف الفردي',
     barcode: '6210120077123',
-    alAmeenCode: 'ITM-MED-512',
     description: 'شاش طبي معقم عالي الامتصاص للغيارات الجراحية وتنظيف وتغطية الجروح السطحية.',
     isFeatured: false,
     image: 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?w=600&auto=format&fit=crop&q=80',
@@ -459,7 +442,6 @@ export const MOCK_PRODUCTS: Product[] = [
     minOrderQuantity: 3,
     storage: 'يحفظ محكماً ضد الرطوبة في درجة حرارة دون 25 مئوية',
     barcode: '6210070011928',
-    alAmeenCode: 'ITM-BAR-105',
     description: 'مثبط للإنزيم المحول للأنجيوتنسين لحالات ارتفاع الضغط الشرياني الحاد وقصور القلب الاحتقاني.',
     isFeatured: false,
     image: 'https://images.unsplash.com/photo-1550572017-edd951aa8f72?w=600&auto=format&fit=crop&q=80',
@@ -479,7 +461,6 @@ export const MOCK_PRODUCTS: Product[] = [
     minOrderQuantity: 3,
     storage: 'يحفظ دون 25 درجة مئوية بمكان جاف',
     barcode: '6210020088190',
-    alAmeenCode: 'ITM-ALP-915',
     description: 'ستاتين خافض للكوليسترول الضار والشحوم الثلاثية وواقي من الحوادث الوعائية الإكليلية.',
     isFeatured: false,
     image: 'https://images.unsplash.com/photo-1471864190281-a93a3070b6de?w=600&auto=format&fit=crop&q=80',
@@ -499,7 +480,6 @@ export const MOCK_PRODUCTS: Product[] = [
     minOrderQuantity: 3,
     storage: 'يحفظ في غلاف الألمنيوم الأصلي المقاوم للرطوبة دون 25 مئوية',
     barcode: '6210050091244',
-    alAmeenCode: 'ITM-DIA-419',
     description: 'علاج نوعي للارتجاع المعدي الشديد والقرحات الهضمية المصاحبة لمضادات الالتهاب.',
     isFeatured: true,
     image: 'https://images.unsplash.com/photo-1587854692152-cbe660dbde88?w=600&auto=format&fit=crop&q=80',
@@ -519,7 +499,6 @@ export const MOCK_PRODUCTS: Product[] = [
     minOrderQuantity: 1,
     storage: 'يحفظ بعيداً عن مصادر اللهب والحرارة في مكان جيد التهوية',
     barcode: '6210130018824',
-    alAmeenCode: 'ITM-DIS-112',
     description: 'كحول طبي معقم عالي النقاوة لتعقيم أيدي الكوادر والأسطح والأدوات الصيدلانية السريرية.',
     isFeatured: false,
     image: 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?w=600&auto=format&fit=crop&q=80',
@@ -539,7 +518,6 @@ export const MOCK_PRODUCTS: Product[] = [
     minOrderQuantity: 5,
     storage: 'قبل الحل: يحفظ دون 25 مئوية؛ بعد الحل: يحفظ بالبراد ويستهلك خلال 10 أيام',
     barcode: '6210040081720',
-    alAmeenCode: 'ITM-UNI-710',
     description: 'مزيج مزدوج الفعالية لعلاج انتانات الأذن الوسطى واللوزتين والجلد لدى الأطفال.',
     isFeatured: false,
     image: 'https://images.unsplash.com/photo-1471864190281-a93a3070b6de?w=600&auto=format&fit=crop&q=80',
@@ -551,7 +529,6 @@ export const MOCK_PHARMACIES: PharmacyAccount[] = [
     id: 'pharm-01',
     name: 'صيدلية الشفاء',
     customerId: 'DEMO-10452',
-    alAmeenAccountId: 'ACC-4491-DAM',
     licenseNumber: 'ص/دمشق/1482',
     pharmacistName: 'د. مروان الكاتب',
     phone: '+963 11 223 8841',
@@ -572,7 +549,6 @@ export const MOCK_PHARMACIES: PharmacyAccount[] = [
     id: 'pharm-02',
     name: 'صيدلية النور',
     customerId: 'DEMO-10453',
-    alAmeenAccountId: 'ACC-4492-DAM',
     licenseNumber: 'ص/ريف دمشق/920',
     pharmacistName: 'د. هناء العلي',
     phone: '+963 11 541 2290',
@@ -593,7 +569,6 @@ export const MOCK_PHARMACIES: PharmacyAccount[] = [
     id: 'pharm-03',
     name: 'صيدلية الأمل المركزية',
     customerId: 'DEMO-10454',
-    alAmeenAccountId: 'ACC-4493-ALP',
     licenseNumber: 'ص/حلب/3104',
     pharmacistName: 'د. كمال برغوث',
     phone: '+963 21 267 1144',
@@ -614,7 +589,6 @@ export const MOCK_PHARMACIES: PharmacyAccount[] = [
     id: 'pharm-04',
     name: 'صيدلية السلام',
     customerId: 'DEMO-10455',
-    alAmeenAccountId: 'ACC-4494-HOM',
     licenseNumber: 'ص/حمص/871',
     pharmacistName: 'د. لمى السباعي',
     phone: '+963 31 244 5511',
@@ -635,7 +609,6 @@ export const MOCK_PHARMACIES: PharmacyAccount[] = [
     id: 'pharm-05',
     name: 'صيدلية الياسمين',
     customerId: 'DEMO-10456',
-    alAmeenAccountId: 'ACC-4495-LAT',
     licenseNumber: 'ص/اللاذقية/1209',
     pharmacistName: 'د. زياد معلا',
     phone: '+963 41 472 9012',
@@ -656,7 +629,6 @@ export const MOCK_PHARMACIES: PharmacyAccount[] = [
     id: 'pharm-06',
     name: 'صيدلية الوفاء الحديثة',
     customerId: 'DEMO-10457',
-    alAmeenAccountId: 'ACC-PENDING-01',
     licenseNumber: 'ص/دمشق/3891',
     pharmacistName: 'د. رزان الحكيم',
     phone: '+963 933 778 899',
@@ -677,7 +649,6 @@ export const MOCK_PHARMACIES: PharmacyAccount[] = [
     id: 'pharm-07',
     name: 'صيدلية الحياة والبلسم',
     customerId: 'DEMO-10458',
-    alAmeenAccountId: 'ACC-PENDING-02',
     licenseNumber: 'ص/حماة/1420',
     pharmacistName: 'د. وسيم الشيخ',
     phone: '+963 944 881 122',
@@ -721,7 +692,6 @@ export const MOCK_ORDERS: Order[] = [
         bonusDescription: 'بونص 10 + 2 مجاناً',
         subtotal: 65000,
         availabilityStatus: 'available',
-        alAmeenCode: 'MED-TAM-011',
       },
       {
         productId: 'prod-02',
@@ -736,7 +706,6 @@ export const MOCK_ORDERS: Order[] = [
         bonusDescription: 'بونص 5 + 1 مجاناً',
         subtotal: 92500,
         availabilityStatus: 'available',
-        alAmeenCode: 'MED-ALF-024',
       },
       {
         productId: 'prod-04',
@@ -751,7 +720,6 @@ export const MOCK_ORDERS: Order[] = [
         bonusDescription: 'بونص 10 + 2 مجاناً',
         subtotal: 520000,
         availabilityStatus: 'available',
-        alAmeenCode: 'MED-UNI-091',
       },
       {
         productId: 'prod-03',
@@ -766,7 +734,6 @@ export const MOCK_ORDERS: Order[] = [
         bonusDescription: 'بونص عروض الصيف',
         subtotal: 510000,
         availabilityStatus: 'available',
-        alAmeenCode: 'MED-ASI-103',
       },
       {
         productId: 'prod-06',
@@ -780,7 +747,6 @@ export const MOCK_ORDERS: Order[] = [
         bonusQuantity: 0,
         subtotal: 72500,
         availabilityStatus: 'available',
-        alAmeenCode: 'MED-UGA-062',
       },
     ],
     itemsTotal: 1260000,
@@ -793,8 +759,6 @@ export const MOCK_ORDERS: Order[] = [
     deliveryShift: 'جولة التوزيع الصباحية (9:00 ص - 1:00 ظ)',
     notes: 'يرجى التأكد من تاريخ صلاحية أوجمنتين وألا تقل عن سنة ونصف، مع إرسال الطلبية بالجولة الصباحية الأولى.',
     estimatedDelivery: 'الخميس 18 أيلول 2026',
-    syncedToAlAmeen: false,
-    alAmeenSyncStatus: 'الوضع التجريبي — بانتظار اعتماد الإدارة',
     timeline: [
       {
         status: 'قيد المراجعة',
@@ -858,7 +822,6 @@ export const MOCK_ORDERS: Order[] = [
         bonusDescription: '10 + 2',
         subtotal: 130000,
         availabilityStatus: 'available',
-        alAmeenCode: 'MED-TAM-011',
       },
       {
         productId: 'prod-05',
@@ -873,7 +836,6 @@ export const MOCK_ORDERS: Order[] = [
         bonusDescription: '5 + 1',
         subtotal: 168000,
         availabilityStatus: 'available',
-        alAmeenCode: 'MED-DIA-045',
       },
       {
         productId: 'prod-11',
@@ -887,7 +849,6 @@ export const MOCK_ORDERS: Order[] = [
         bonusQuantity: 0,
         subtotal: 550000,
         availabilityStatus: 'unavailable', // Distinct unavailable item
-        alAmeenCode: 'MED-ASI-088',
       },
       {
         productId: 'prod-08',
@@ -901,7 +862,6 @@ export const MOCK_ORDERS: Order[] = [
         bonusQuantity: 1,
         subtotal: 95000,
         availabilityStatus: 'available',
-        alAmeenCode: 'MED-TAM-055',
       },
     ],
     itemsTotal: 943000,
@@ -913,7 +873,6 @@ export const MOCK_ORDERS: Order[] = [
     paymentMethod: 'آجل على الحساب',
     deliveryShift: 'جولة التوزيع المسائية (4:00 ع - 8:00 م)',
     notes: 'تحتوي الطلبية على صنف كلافوران 1غ غير متوفر بالمستودع حالياً — بانتظار قرار الإدارة بإلغاء الصنف أو التواصل مع الصيدلي.',
-    syncedToAlAmeen: false,
     timeline: [
       {
         status: 'قيد المراجعة',
@@ -956,7 +915,6 @@ export const MOCK_ORDERS: Order[] = [
         bonusQuantity: 2,
         subtotal: 1440000,
         availabilityStatus: 'available',
-        alAmeenCode: 'MED-SOL-012',
       },
       {
         productId: 'prod-03',
@@ -970,7 +928,6 @@ export const MOCK_ORDERS: Order[] = [
         bonusQuantity: 4,
         subtotal: 1360000,
         availabilityStatus: 'available',
-        alAmeenCode: 'MED-ASI-103',
       },
     ],
     itemsTotal: 2800000,
@@ -982,7 +939,6 @@ export const MOCK_ORDERS: Order[] = [
     paymentMethod: 'آجل على الحساب',
     deliveryShift: 'توصيل إسعافي طارئ (خلال ساعتين)',
     notes: 'يرجى التوصيل خلال ساعتين فقط وإلا يرجى إلغاء الطلبية لعدم تفرغ الصيدلي.',
-    syncedToAlAmeen: false,
     timeline: [
       {
         status: 'قيد المراجعة',
@@ -1025,7 +981,6 @@ export const MOCK_ORDERS: Order[] = [
         bonusQuantity: 20,
         subtotal: 2600000,
         availabilityStatus: 'available',
-        alAmeenCode: 'MED-UNI-091',
       },
       {
         productId: 'prod-12',
@@ -1039,7 +994,6 @@ export const MOCK_ORDERS: Order[] = [
         bonusQuantity: 4,
         subtotal: 2592000,
         availabilityStatus: 'available',
-        alAmeenCode: 'MED-SOL-012',
       },
     ],
     itemsTotal: 5192000,
@@ -1051,7 +1005,6 @@ export const MOCK_ORDERS: Order[] = [
     paymentMethod: 'آجل على الحساب (تجاوز سقف الائتمان)',
     deliveryShift: 'جولة التوزيع الصباحية',
     notes: 'تحذير مالي: الطلبية تتجاوز الرصيد المتاح لسقف الائتمان بمبلغ 1,792,000 ل.س. يلزم قرار إداري خاص للموافقة.',
-    syncedToAlAmeen: false,
     timeline: [
       {
         status: 'قيد المراجعة',
@@ -1096,7 +1049,6 @@ export const MOCK_ORDERS: Order[] = [
         subtotal: 97500,
         availabilityStatus: 'available',
         wasModified: true,
-        alAmeenCode: 'MED-TAM-011',
       },
       {
         productId: 'prod-02',
@@ -1110,7 +1062,6 @@ export const MOCK_ORDERS: Order[] = [
         bonusQuantity: 2,
         subtotal: 185000,
         availabilityStatus: 'available',
-        alAmeenCode: 'MED-ALF-024',
       },
       {
         productId: 'prod-05',
@@ -1124,7 +1075,6 @@ export const MOCK_ORDERS: Order[] = [
         bonusQuantity: 2,
         subtotal: 134400,
         availabilityStatus: 'available',
-        alAmeenCode: 'MED-DIA-045',
       },
     ],
     itemsTotal: 416900,
@@ -1138,7 +1088,6 @@ export const MOCK_ORDERS: Order[] = [
     paymentMethod: 'آجل على الحساب',
     deliveryShift: 'جولة التوزيع الصباحية',
     notes: 'تم اعتماد الطلب بعد التعديل والتنسيق هاتفياً.',
-    syncedToAlAmeen: true,
     timeline: [
       {
         status: 'قيد المراجعة',
@@ -1215,7 +1164,6 @@ export const MOCK_ORDERS: Order[] = [
         bonusQuantity: 0,
         subtotal: 1100000,
         availabilityStatus: 'unavailable',
-        alAmeenCode: 'MED-ASI-088',
       },
     ],
     itemsTotal: 1100000,
@@ -1226,7 +1174,6 @@ export const MOCK_ORDERS: Order[] = [
     status: 'مرفوض',
     rejectionReason: 'بعض الأصناف غير متوفرة',
     rejectionNotes: 'الصنف كلافوران 1غ غير متوفر في المستودع المركزي وسيتوفر بحلول الأسبوع القادم إن شاء الله.',
-    syncedToAlAmeen: false,
     timeline: [
       {
         status: 'قيد المراجعة',
@@ -1277,7 +1224,6 @@ export const MOCK_ORDERS: Order[] = [
         bonusQuantity: 1,
         subtotal: 340000,
         availabilityStatus: 'available',
-        alAmeenCode: 'MED-ASI-103',
       },
       {
         productId: 'prod-05',
@@ -1291,7 +1237,6 @@ export const MOCK_ORDERS: Order[] = [
         bonusQuantity: 4,
         subtotal: 224000,
         availabilityStatus: 'available',
-        alAmeenCode: 'MED-DIA-045',
       },
       {
         productId: 'prod-10',
@@ -1305,7 +1250,6 @@ export const MOCK_ORDERS: Order[] = [
         bonusQuantity: 2,
         subtotal: 198000,
         availabilityStatus: 'available',
-        alAmeenCode: 'MED-CHM-072',
       },
     ],
     itemsTotal: 762000,
@@ -1315,7 +1259,6 @@ export const MOCK_ORDERS: Order[] = [
     totalAmount: 762000,
     status: 'تم التسليم',
     notes: 'تم الاستلام والدفع بموجب سند قبض رقم 8812.',
-    syncedToAlAmeen: true,
     timeline: [
       { status: 'قيد المراجعة', title: 'تم إرسال الطلب', timestamp: '10:00 — 2026-09-08', completed: true },
       { status: 'تم اعتماد الطلب', title: 'تمت مراجعة واعتماد الطلب', timestamp: '10:25 — 2026-09-08', completed: true },
@@ -1350,7 +1293,6 @@ export const MOCK_ORDERS: Order[] = [
         bonusQuantity: 3,
         subtotal: 285000,
         availabilityStatus: 'available',
-        alAmeenCode: 'MED-TAM-055',
       },
       {
         productId: 'prod-16',
@@ -1364,7 +1306,6 @@ export const MOCK_ORDERS: Order[] = [
         bonusQuantity: 0,
         subtotal: 160000,
         availabilityStatus: 'available',
-        alAmeenCode: 'MED-SYR-033',
       },
     ],
     itemsTotal: 445000,
@@ -1373,7 +1314,6 @@ export const MOCK_ORDERS: Order[] = [
     deliveryFee: 0,
     totalAmount: 445000,
     status: 'تم التسليم',
-    syncedToAlAmeen: true,
   },
   {
     id: 'ORD-10455',
@@ -1398,7 +1338,6 @@ export const MOCK_ORDERS: Order[] = [
         bonusQuantity: 10,
         subtotal: 325000,
         availabilityStatus: 'available',
-        alAmeenCode: 'MED-TAM-011',
       },
     ],
     itemsTotal: 325000,
@@ -1408,7 +1347,6 @@ export const MOCK_ORDERS: Order[] = [
     totalAmount: 325000,
     status: 'خرج للتوصيل',
     deliveryShift: 'جولة ريف دمشق الصباحية',
-    syncedToAlAmeen: false,
     timeline: [
       { status: 'قيد المراجعة', title: 'تم إرسال الطلب', timestamp: '08:30', completed: true },
       { status: 'تم اعتماد الطلب', title: 'تم اعتماد الطلب', timestamp: '09:00', completed: true },
@@ -1439,7 +1377,6 @@ export const MOCK_ORDERS: Order[] = [
         bonusQuantity: 1,
         subtotal: 720000,
         availabilityStatus: 'available',
-        alAmeenCode: 'MED-SOL-012',
       },
       {
         productId: 'prod-04',
@@ -1453,7 +1390,6 @@ export const MOCK_ORDERS: Order[] = [
         bonusQuantity: 3,
         subtotal: 390000,
         availabilityStatus: 'available',
-        alAmeenCode: 'MED-UNI-091',
       },
     ],
     itemsTotal: 1110000,
@@ -1462,7 +1398,6 @@ export const MOCK_ORDERS: Order[] = [
     deliveryFee: 0,
     totalAmount: 1110000,
     status: 'قيد التجهيز',
-    syncedToAlAmeen: true,
     timeline: [
       { status: 'قيد المراجعة', title: 'تم إرسال الطلب', completed: true },
       { status: 'تم اعتماد الطلب', title: 'تم اعتماد الطلب', completed: true },
@@ -1483,7 +1418,6 @@ export const MOCK_INVOICES: Invoice[] = [
     status: 'غير مسدد بالكامل',
     pharmacyId: 'pharm-01',
     pharmacyName: 'صيدلية الشفاء',
-    syncedFromAlAmeen: true,
   },
   {
     id: 'INV-10471',
@@ -1496,7 +1430,6 @@ export const MOCK_INVOICES: Invoice[] = [
     status: 'مسدد بالكامل',
     pharmacyId: 'pharm-01',
     pharmacyName: 'صيدلية الشفاء',
-    syncedFromAlAmeen: true,
   },
   {
     id: 'INV-10465',
@@ -1509,7 +1442,6 @@ export const MOCK_INVOICES: Invoice[] = [
     status: 'مستحق الدفع',
     pharmacyId: 'pharm-01',
     pharmacyName: 'صيدلية الشفاء',
-    syncedFromAlAmeen: true,
   },
   {
     id: 'INV-10440',
@@ -1522,7 +1454,6 @@ export const MOCK_INVOICES: Invoice[] = [
     status: 'مسدد بالكامل',
     pharmacyId: 'pharm-01',
     pharmacyName: 'صيدلية الشفاء',
-    syncedFromAlAmeen: true,
   },
   {
     id: 'INV-10433',
@@ -1535,7 +1466,6 @@ export const MOCK_INVOICES: Invoice[] = [
     status: 'مسدد بالكامل',
     pharmacyId: 'pharm-01',
     pharmacyName: 'صيدلية الشفاء',
-    syncedFromAlAmeen: true,
   },
   {
     id: 'INV-10490',
@@ -1548,34 +1478,6 @@ export const MOCK_INVOICES: Invoice[] = [
     status: 'غير مسدد بالكامل',
     pharmacyId: 'pharm-03',
     pharmacyName: 'صيدلية الأمل المركزية',
-    syncedFromAlAmeen: true,
   },
 ];
 
-export const INITIAL_AL_AMEEN_SYNC: AlAmeenSyncStatus = {
-  connected: false,
-  statusText: 'Demo Mode — غير متصل (بانتظار إعداد خدمة تكامل نظام الأمين 10)',
-  productsSynced: 22,
-  pharmaciesSynced: 5,
-  ordersPendingSync: 2,
-  invoicesSynced: 6,
-  lastSyncTimestamp: '2026-09-15 14:00 (محاكاة محلية)',
-};
-
-export const DEMO_CREDENTIALS = {
-  pharmacy: {
-    username: 'pharmacy@newmax.demo',
-    legacyUsername: 'pharmacy@medlink.demo',
-    password: 'Pharmacy123!',
-    legacyPassword: 'demo123',
-    pharmacyName: 'صيدلية الشفاء المعتمدة',
-    customerId: 'DEMO-10452',
-  },
-  admin: {
-    username: 'admin@newmax.demo',
-    legacyUsername: 'admin@medlink.demo',
-    password: 'Admin123!',
-    legacyPassword: 'admin123',
-    roleName: 'إدارة مستودع NEWMAX المركزي',
-  },
-};
