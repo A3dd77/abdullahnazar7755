@@ -543,7 +543,7 @@ export const MOCK_PHARMACIES: PharmacyAccount[] = [
     username: 'demo-pharmacy',
     password: 'demo123',
     registrationDate: '2026-01-15',
-    accreditationNotes: 'حساب موثق بنظام الأمين 10 - صورة الترخيص مستلمة ومعتمدة',
+    accreditationNotes: 'حساب موثق - صورة الترخيص مستلمة ومعتمدة',
   },
   {
     id: 'pharm-02',
