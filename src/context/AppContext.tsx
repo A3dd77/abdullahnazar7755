@@ -465,12 +465,26 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       const updated = { ...prev, ...updates };
       try { localStorage.setItem('newmax_warehouse_config_v2', JSON.stringify(updated)); } catch {}
       if (supabase) {
-        void supabase.from('site_settings').upsert({
-          key: 'warehouse',
-          value: updated,
+        void Promise.all([
+          supabase.from('site_settings').upsert({
+            key: 'warehouse',
+            value: updated,
           updated_by: null,
           updated_at: new Date().toISOString(),
-        }, { onConflict: 'key' }).then(({ error }) => {
+          }, { onConflict: 'key' }),
+          supabase.from('site_settings').upsert({
+            key: 'warehouse_public',
+            value: {
+              name: updated.name, subtitle: updated.subtitle, phone: updated.phone,
+              whatsapp: updated.whatsapp, email: updated.email, address: updated.address,
+              city: updated.city, workingHours: updated.workingHours, logoUrl: updated.logoUrl,
+              logoType: updated.logoType, allowWhatsAppDirectOrder: updated.allowWhatsAppDirectOrder,
+              showAnnouncement: updated.showAnnouncement, announcementBanner: updated.announcementBanner,
+            },
+            updated_at: new Date().toISOString(),
+          }, { onConflict: 'key' })
+        ]).then((results) => {
+          const error = results.find((x) => x.error)?.error;
           if (error) showToast('تم تحديث الواجهة محلياً لكن تعذر حفظ الإعدادات في Supabase: ' + error.message, 'error');
         });
       }
@@ -481,7 +495,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   useEffect(() => {
     if (!supabase) return;
-    void supabase.from('site_settings').select('value').eq('key','warehouse').maybeSingle().then(({data}) => {
+    void supabase.from('site_settings').select('value').eq('key','warehouse_public').maybeSingle().then(({data}) => {
       if (data?.value) setWarehouseConfig((prev) => ({ ...prev, ...(data.value as Partial<WarehouseConfig>) }));
     });
   }, []);
