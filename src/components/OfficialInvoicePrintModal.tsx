@@ -18,7 +18,6 @@ interface PrintableInvoiceItem {
 interface PrintableInvoiceData {
   invoiceNumber: string;
   orderNumber?: string;
-  alAmeenVoucher?: string;
   date: string;
   dueDate?: string;
   pharmacyName: string;
@@ -248,7 +247,7 @@ export const OfficialInvoicePrintModal: React.FC<OfficialInvoicePrintModalProps>
               <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
                 <span className="text-slate-400 block text-[10px] font-bold">رقم الطلبية / القيد:</span>
                 <span className="font-mono font-bold text-slate-800 text-xs">
-                  {data.alAmeenVoucher || data.orderNumber || 'AL-AMEEN-VOUCHER'}
+                  {data. || data.orderNumber || 'AL-AMEEN-VOUCHER'}
                 </span>
               </div>
 
