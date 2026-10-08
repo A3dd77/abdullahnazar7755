@@ -713,81 +713,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setCart([]);
   };
 
-  // Auth
-  const loginAsPharmacy = (username = '', password = ''): boolean => {
-    const cleanUser = username.trim().toLowerCase();
-    const cleanPass = password.trim();
+  // Production authentication is handled by Supabase Auth.
+  const loginAsPharmacy = (_username = '', _password = ''): boolean => false;
 
-    // 1. Direct check against demo credentials
-    const isDemoMatch =
-      (!cleanUser && !cleanPass) ||
-      (cleanUser === DEMO_CREDENTIALS.pharmacy.username.toLowerCase() && cleanPass === DEMO_CREDENTIALS.pharmacy.password) ||
-      (cleanUser === DEMO_CREDENTIALS.pharmacy.legacyUsername.toLowerCase() && cleanPass === DEMO_CREDENTIALS.pharmacy.legacyPassword) ||
-      (cleanUser === 'pharmacy@medlink.demo' && cleanPass === 'Pharmacy123!') ||
-      (cleanUser === 'demo-pharmacy' && cleanPass === 'demo123');
-
-    if (isDemoMatch) {
-      const shifa = pharmacies.find((p) => p.id === 'pharm-01') || pharmacies[0];
-      setUserRole('pharmacy');
-      setCurrentPharmacy(shifa);
-      setCurrentPage('/store');
-      showToast(`مرحباً ${shifa.pharmacistName} - تم تسجيل دخول ${shifa.name}`, 'info');
-      return true;
-    }
-
-    // 2. Dynamic lookup in registered pharmacies (by username, email, phone, or customerId)
-    const match = pharmacies.find((p) => {
-      const uMatch =
-        (p.username && p.username.toLowerCase() === cleanUser) ||
-        (p.email && p.email.toLowerCase() === cleanUser) ||
-        p.phone.replace(/[\s-]/g, '') === cleanUser.replace(/[\s-]/g, '') ||
-        p.customerId.toLowerCase() === cleanUser ||
-        p.licenseNumber.toLowerCase() === cleanUser;
-      const pMatch = p.password === cleanPass;
-      return uMatch && pMatch;
-    });
-
-    if (match) {
-      setUserRole('pharmacy');
-      setCurrentPharmacy(match);
-      if (match.status === 'pending') {
-        setCurrentPage('/pending-approval');
-        showToast('حساب الصيدلية قيد التدقيق والموافقة من إدارة المستودع حالياً.', 'warning');
-        return true;
-      }
-      if (match.status === 'suspended') {
-        setCurrentPage('/suspended');
-        showToast('تم تعليق هذا الحساب مؤقتاً، يرجى التواصل مع قسم المبيعات.', 'warning');
-        return true;
-      }
-      setCurrentPage('/store');
-      showToast(`مرحباً ${match.pharmacistName} - تم تسجيل دخول ${match.name}`, 'info');
-      return true;
-    }
-
-    return false;
-  };
-
-  const loginAsAdmin = (username = '', password = ''): boolean => {
-    const cleanUser = username.trim().toLowerCase();
-    const cleanPass = password.trim();
-
-    if (
-      (!cleanUser && !cleanPass) ||
-      (cleanUser === DEMO_CREDENTIALS.admin.username.toLowerCase() && cleanPass === DEMO_CREDENTIALS.admin.password) ||
-      (cleanUser === DEMO_CREDENTIALS.admin.legacyUsername.toLowerCase() && cleanPass === DEMO_CREDENTIALS.admin.legacyPassword) ||
-      (cleanUser === 'admin@medlink.demo' && cleanPass === 'Admin123!') ||
-      (cleanUser === 'admin' && (cleanPass === 'admin123' || cleanPass === 'Admin123!')) ||
-      (cleanUser === 'demo-admin' && cleanPass === 'admin123') ||
-      (cleanUser === 'medlink-admin' && cleanPass === 'admin123')
-    ) {
-      setUserRole('admin');
-      setCurrentPage('/admin');
-      showToast('تم تسجيل الدخول بنجاح إلى إدارة مستودع NEWMAX', 'info');
-      return true;
-    }
-    return false;
-  };
+  const loginAsAdmin = (_username = '', _password = ''): boolean => false;
 
   const loginUnified = (
     identifier = '',
