@@ -519,9 +519,6 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({ order, onC
                           {item.scientificName && (
                             <div className="text-xs text-slate-500 font-mono">{item.scientificName}</div>
                           )}
-                          {item.alAmeenCode && (
-                            <div className="text-[11px] text-slate-400 font-mono mt-0.5">كود: {item.alAmeenCode}</div>
-                          )}
                         </td>
                         <td className="p-3 text-slate-600">{item.manufacturer}</td>
                         <td className="p-3 text-center text-slate-600">{item.unit || 'علبة'}</td>
@@ -755,7 +752,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({ order, onC
           <div className="text-xs text-slate-500 flex items-center gap-2">
             <span>نظام مستودع NEWMAX الدوائي والتجميلي المرخص</span>
             <span>•</span>
-            <span>الحالة المحاسبية: {order.syncedToAlAmeen ? 'معتمدة ومقيدة محاسبياً' : 'قيد التدقيق المحاسبي'}</span>
+            <span>الحالة المحاسبية: 'محفوظة في قاعدة بيانات المنصة'</span>
           </div>
 
           <button
@@ -914,7 +911,6 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({ order, onC
           data={{
             invoiceNumber: `INV-${order.id.replace('ORD-', '')}`,
             orderNumber: order.id,
-            alAmeenVoucher: order.alAmeenVoucherNumber || `VCH-${order.id}`,
             date: order.date,
             pharmacyName: order.pharmacyName || pharmacy?.name || 'صيدلية غير محددة',
             pharmacistName: pharmacy?.pharmacistName || 'د. مدير الصيدلية',
@@ -924,7 +920,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({ order, onC
             city: pharmacy?.city || 'دمشق',
             address: pharmacy?.address || 'عنوان الصيدلية',
             items: order.items.map((it) => ({
-              code: it.alAmeenCode || `ITM-${it.productId}`,
+              code: it.productId,
               name: it.productName,
               scientificName: it.scientificName,
               manufacturer: it.manufacturer,
