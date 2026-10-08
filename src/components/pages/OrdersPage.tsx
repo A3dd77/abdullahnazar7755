@@ -213,14 +213,6 @@ export const OrdersPage: React.FC = () => {
                         <span className="font-bold text-slate-700">{order.items.length} أصناف دوائية</span>
                         <span>•</span>
                         <span>توصيل متوقع: {order.estimatedDelivery}</span>
-                        {order.syncedToAlAmeen && (
-                          <>
-                            <span>•</span>
-                            <span className="text-teal-700 font-bold bg-teal-50 px-2 py-0.5 rounded text-[10px] font-mono">
-                              Al-Ameen Synced
-                            </span>
-                          </>
-                        )}
                       </div>
                     </div>
                   </div>
