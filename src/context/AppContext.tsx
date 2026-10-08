@@ -693,7 +693,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Helper formatting for Syrian Pounds
   const formatCurrency = (val: number): string => {
-    return `${val.toLocaleString('ar-IQ')} ل.س`;
+    return `${val.toLocaleString('ar-SY')} ل.س`;
   };
 
   // Cart Computations
@@ -1033,7 +1033,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             status: 'active',
             password: assignedPassword.trim() || p.password || 'medlink123',
             creditLimit: initialCreditLimit,
-            accreditationNotes: `تم اعتماد الحساب من قبل إدارة المستودع بتاريخ ${new Date().toLocaleDateString('ar-IQ')}`,
+            accreditationNotes: `تم اعتماد الحساب من قبل إدارة المستودع بتاريخ ${new Date().toLocaleDateString('ar-SY)}`,
           };
         }
         return p;
@@ -1087,7 +1087,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           return {
             ...p,
             status: 'suspended',
-            accreditationNotes: `تم رفض الطلب أو تعليقه بواسطة الإدارة بتاريخ ${new Date().toLocaleDateString('ar-IQ')}`,
+            accreditationNotes: `تم رفض الطلب أو تعليقه بواسطة الإدارة بتاريخ ${new Date().toLocaleDateString('ar-SY)}`,
           };
         }
         return p;
@@ -1140,7 +1140,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     const orderNum = Math.floor(10483 + Math.random() * 900);
     const dateStr = new Date().toISOString().split('T')[0];
-    const timeStr = new Date().toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
+    const timeStr = new Date().toLocaleTimeString('ar-SY, { hour: '2-digit', minute: '2-digit' });
 
     let bonusTotalVal = 0;
     const orderItems: OrderItem[] = cart.map((item) => {
@@ -1206,7 +1206,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           id: `act-${Date.now()}-1`,
           timestamp: `${dateStr} ${timeStr}`,
           action: 'إنشاء الطلبية',
-          details: `تم إنشاء الطلب بنجاح بعدد ${orderItems.length} صنف ومجموع ${cartSubtotal.toLocaleString('ar-IQ')} ل.س`,
+          details: `تم إنشاء الطلب بنجاح بعدد ${orderItems.length} صنف ومجموع ${cartSubtotal.toLocaleString('ar-SY')} ل.س`,
           performedBy: currentPharmacy.name,
         }
       ],
@@ -1245,7 +1245,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       id: `notif-${Date.now()}`,
       orderId: newOrder.id,
       title: `طلبية جديدة: ${newOrder.id}`,
-      message: `أرسلت ${newOrder.pharmacyName} طلبية جديدة بقيمة ${newOrder.totalAmount.toLocaleString('ar-IQ')} ل.س.`,
+      message: `أرسلت ${newOrder.pharmacyName} طلبية جديدة بقيمة ${newOrder.totalAmount.toLocaleString('ar-SY')} ل.س.`,
       timestamp: `${dateStr} ${timeStr}`,
       read: false,
       type: 'new_order',
@@ -1281,7 +1281,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Approve Order Handler
   const approveOrder = (orderId: string, notes?: string) => {
-    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
+    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-SY, { hour: '2-digit', minute: '2-digit' });
     
     setOrders((prev) =>
       prev.map((o) => {
@@ -1384,7 +1384,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Reject Order Handler
   const rejectOrder = (orderId: string, reason: string, notes?: string) => {
-    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
+    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-SY, { hour: '2-digit', minute: '2-digit' });
 
     setOrders((prev) =>
       prev.map((o) => {
@@ -1429,7 +1429,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Modify Order Items Handler
   const modifyOrderItems = (orderId: string, updatedItems: OrderItem[], adminNote?: string) => {
-    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
+    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-SY, { hour: '2-digit', minute: '2-digit' });
     
     const newItemsTotal = updatedItems.reduce((sum, item) => sum + (item.unitPrice * item.quantity), 0);
     const newBonusTotal = updatedItems.reduce((sum, item) => sum + ((item.bonusQuantity || 0) * item.unitPrice), 0);
@@ -1442,7 +1442,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           id: `act-${Date.now()}`,
           timestamp,
           action: 'تعديل أصناف الطلبية',
-          details: adminNote ? `تم تعديل الأصناف/الكميات: ${adminNote}` : `تم تعديل الأصناف والكميات وفق المتوفر بالمستودع. الإجمالي الجديد: ${newItemsTotal.toLocaleString('ar-IQ')} ل.س`,
+          details: adminNote ? `تم تعديل الأصناف/الكميات: ${adminNote}` : `تم تعديل الأصناف والكميات وفق المتوفر بالمستودع. الإجمالي الجديد: ${newItemsTotal.toLocaleString('ar-SY')} ل.س`,
           performedBy: 'إدارة المستودع',
         };
 
@@ -1481,7 +1481,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Admin actions: Update status
   const updateOrderStatus = (orderId: string, newStatus: OrderStatus, note?: string) => {
-    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
+    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-SY, { hour: '2-digit', minute: '2-digit' });
 
     setOrders((prev) =>
       prev.map((o) => {
@@ -1532,7 +1532,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const samplePharm = pharmacies[Math.floor(Math.random() * pharmacies.length)] || MOCK_PHARMACIES[0];
     const orderNum = Math.floor(10485 + Math.random() * 500);
     const dateStr = new Date().toISOString().split('T')[0];
-    const timeStr = new Date().toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
+    const timeStr = new Date().toLocaleTimeString('ar-SY, { hour: '2-digit', minute: '2-digit' });
 
     const sampleOrder: Order = {
       id: `ORD-${orderNum}`,
@@ -1609,7 +1609,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       id: `notif-${Date.now()}`,
       orderId: sampleOrder.id,
       title: `طلب فوري جديد (${sampleOrder.id})`,
-      message: `قدمت ${sampleOrder.pharmacyName} طلباً جديداً بقيمة ${sampleOrder.totalAmount.toLocaleString('ar-IQ')} ل.س بانتظار الاعتماد.`,
+      message: `قدمت ${sampleOrder.pharmacyName} طلباً جديداً بقيمة ${sampleOrder.totalAmount.toLocaleString('ar-SY')} ل.س بانتظار الاعتماد.`,
       timestamp: `${dateStr} ${timeStr}`,
       read: false,
       type: 'new_order',
@@ -1744,15 +1744,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       lines.push(`   المادة الفعالة: ${item.product.scientificName}`);
       lines.push(`   المعمل: ${item.product.manufacturer}`);
       lines.push(`   الكمية: ${item.quantity} ${item.product.unit}`);
-      lines.push(`   السعر الإفرادي: ${item.product.price.toLocaleString('ar-IQ')} ل.س`);
-      lines.push(`   المجموع: ${(item.product.price * item.quantity).toLocaleString('ar-IQ')} ل.س`);
+      lines.push(`   السعر الإفرادي: ${item.product.price.toLocaleString('ar-SY')} ل.س`);
+      lines.push(`   المجموع: ${(item.product.price * item.quantity).toLocaleString('ar-SY')} ل.س`);
       lines.push('');
     });
 
     lines.push('----------------------------------------');
     lines.push(`عدد الأصناف: ${cart.length} أصناف`);
     lines.push(`إجمالي عدد العبوات: ${totalQty} عبوة`);
-    lines.push(`إجمالي قيمة الطلبية: ${cartSubtotal.toLocaleString('ar-IQ')} ل.س`);
+    lines.push(`إجمالي قيمة الطلبية: ${cartSubtotal.toLocaleString('ar-SY')} ل.س`);
     lines.push('----------------------------------------');
     lines.push('يرجى تأكيد الاستلام ومراجعة الفاتورة مع مندوب التوزيع.');
 
