@@ -10,6 +10,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { NewmaxLogo } from '../NewmaxLogo';
+import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 
 export const LoginPage: React.FC = () => {
   const { loginUnified, setCurrentPage, warehouseConfig } = useApp();
@@ -22,18 +23,25 @@ export const LoginPage: React.FC = () => {
   const [showForgotPasswordModal, setShowForgotPasswordModal] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
     setIsLoading(true);
-
-    setTimeout(() => {
-      const result = loginUnified(identifier, password);
-      setIsLoading(false);
-      if (!result.success) {
-        setErrorMsg(result.message || 'بيانات الدخول غير صحيحة. يرجى التحقق من الاسم وكلمة المرور.');
+    try {
+      if (isSupabaseConfigured && supabase) {
+        if (!identifier.includes('@')) {
+          setErrorMsg('في النسخة الإنتاجية استخدم البريد الإلكتروني المسجل في Supabase.');
+          return;
+        }
+        const { error } = await supabase.auth.signInWithPassword({ email: identifier.trim(), password });
+        if (error) setErrorMsg(error.message === 'Invalid login credentials' ? 'البريد الإلكتروني أو كلمة السر غير صحيحة.' : error.message);
+      } else {
+        const result = loginUnified(identifier, password);
+        if (!result.success) setErrorMsg(result.message || 'بيانات الدخول غير صحيحة.');
       }
-    }, 200);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -105,35 +113,6 @@ export const LoginPage: React.FC = () => {
                 title={showPassword ? 'إخفاء كلمة السر' : 'إظهار كلمة السر'}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-          </div>
-
-          {/* Quick Autofill Buttons for Testing */}
-          <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200/80 space-y-1.5">
-            <div className="text-[11px] text-slate-500 font-medium">تجربة سريعة للحسابات المعتمدة:</div>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setIdentifier('admin@newmax.sy');
-                  setPassword('Admin2026!');
-                  setErrorMsg('');
-                }}
-                className="px-2.5 py-1 text-[11px] font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-lg transition-colors cursor-pointer"
-              >
-                حساب إدارة المستودع (admin)
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIdentifier('pharmacy@newmax.sy');
-                  setPassword('Pharmacy123!');
-                  setErrorMsg('');
-                }}
-                className="px-2.5 py-1 text-[11px] font-bold bg-white hover:bg-slate-100 text-sky-700 border border-sky-300 rounded-lg transition-colors cursor-pointer"
-              >
-                حساب صيدلية الشفاء (pharmacy)
               </button>
             </div>
           </div>

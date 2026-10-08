@@ -23,7 +23,8 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({ order, onC
     rejectOrder, 
     modifyOrderItems, 
     reorderOrder,
-    showToast 
+    showToast,
+    recordOrderShortage
   } = useApp();
 
   // Sub-modal states
@@ -31,6 +32,8 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({ order, onC
   const [showRejectionModal, setShowRejectionModal] = useState<boolean>(false);
   const [isEditingItems, setIsEditingItems] = useState<boolean>(false);
   const [showActivityLog, setShowActivityLog] = useState<boolean>(false);
+  const [showShortageModal, setShowShortageModal] = useState(false);
+  const [shortageRows, setShortageRows] = useState<Record<string, {available:number; reason:string}>>({});
 
   // Approval form state
   const [approvalNotes, setApprovalNotes] = useState<string>('');
@@ -152,6 +155,20 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({ order, onC
 
   const isAdmin = userRole === 'admin';
   const canModifyOrApprove = isAdmin && (order.status === 'قيد المراجعة' || order.status === 'بانتظار تعديل الصيدلية');
+  const canRecordShortage = isAdmin && ['تم اعتماد الطلب','تمت الموافقة والتصدير','قيد التجهيز'].includes(order.status);
+  const openShortage = () => {
+    const initial: Record<string,{available:number;reason:string}> = {};
+    order.items.forEach(i => { initial[i.productId] = {available: Math.min(i.quantity, i.quantity), reason:'نفاد/عدم كفاية المخزون'}; });
+    setShortageRows(initial); setShowShortageModal(true);
+  };
+  const submitShortage = () => {
+    const rows = order.items.filter(i => (shortageRows[i.productId]?.available ?? i.quantity) < i.quantity)
+      .map(i => ({id:`short-${i.productId}-${Date.now()}`, productId:i.productId, productName:i.productName,
+        requestedQty:i.quantity, availableQty:shortageRows[i.productId]?.available ?? 0,
+        reason:shortageRows[i.productId]?.reason || 'نقص مخزون', createdAt:new Date().toISOString()}));
+    if (!rows.length) { showToast('يجب تحديد كمية متوفرة أقل من الكمية المطلوبة لصنف واحد على الأقل.', 'warning'); return; }
+    recordOrderShortage(order.id, rows); setShowShortageModal(false);
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/70 backdrop-blur-sm overflow-y-auto print:p-0 print:bg-white">
@@ -166,7 +183,12 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({ order, onC
               <Package className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2">            {canRecordShortage && (
+              <button onClick={openShortage} className="px-3 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-lg text-xs font-bold flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4" /> تسجيل نقص / إلغاء الاعتماد
+              </button>
+            )}
+
                 <h2 className="text-xl font-bold tracking-tight text-white">تفاصيل الطلبية #{order.id}</h2>
                 <StatusBadge status={order.status} size="sm" />
               </div>
@@ -497,9 +519,6 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({ order, onC
                           {item.scientificName && (
                             <div className="text-xs text-slate-500 font-mono">{item.scientificName}</div>
                           )}
-                          {item.alAmeenCode && (
-                            <div className="text-[11px] text-slate-400 font-mono mt-0.5">كود: {item.alAmeenCode}</div>
-                          )}
                         </td>
                         <td className="p-3 text-slate-600">{item.manufacturer}</td>
                         <td className="p-3 text-center text-slate-600">{item.unit || 'علبة'}</td>
@@ -733,7 +752,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({ order, onC
           <div className="text-xs text-slate-500 flex items-center gap-2">
             <span>نظام مستودع NEWMAX الدوائي والتجميلي المرخص</span>
             <span>•</span>
-            <span>الحالة المحاسبية: {order.syncedToAlAmeen ? 'معتمدة ومقيدة محاسبياً' : 'قيد التدقيق المحاسبي'}</span>
+            <span>الحالة المحاسبية: 'محفوظة في قاعدة بيانات المنصة'</span>
           </div>
 
           <button
@@ -892,7 +911,6 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({ order, onC
           data={{
             invoiceNumber: `INV-${order.id.replace('ORD-', '')}`,
             orderNumber: order.id,
-            alAmeenVoucher: order.alAmeenVoucherNumber || `VCH-${order.id}`,
             date: order.date,
             pharmacyName: order.pharmacyName || pharmacy?.name || 'صيدلية غير محددة',
             pharmacistName: pharmacy?.pharmacistName || 'د. مدير الصيدلية',
@@ -902,7 +920,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({ order, onC
             city: pharmacy?.city || 'دمشق',
             address: pharmacy?.address || 'عنوان الصيدلية',
             items: order.items.map((it) => ({
-              code: it.alAmeenCode || `ITM-${it.productId}`,
+              code: it.productId,
               name: it.productName,
               scientificName: it.scientificName,
               manufacturer: it.manufacturer,
@@ -920,6 +938,31 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({ order, onC
           }}
           onClose={() => setShowOfficialPrintSheet(false)}
         />
+      )}
+      {showShortageModal && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-950/75">
+          <div className="w-full max-w-3xl bg-white rounded-2xl shadow-2xl p-6" dir="rtl">
+            <h3 className="text-lg font-black text-slate-900">تسجيل نقص وإرسال القرار للصيدلية</h3>
+            <p className="text-xs text-slate-500 mt-1 mb-4">أدخل الكمية المتوفرة فعلياً لكل صنف ناقص.</p>
+            <div className="space-y-3 max-h-[55vh] overflow-auto">
+              {order.items.map(i => (
+                <div key={i.productId} className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-center border rounded-xl p-3">
+                  <div className="font-bold text-sm">{i.productName}</div>
+                  <div className="text-xs text-slate-500">المطلوب: {i.quantity}</div>
+                  <input type="number" min={0} max={i.quantity} value={shortageRows[i.productId]?.available ?? i.quantity}
+                    onChange={e=>setShortageRows(s=>({...s,[i.productId]:{...(s[i.productId]||{reason:'نقص مخزون'}),available:Math.max(0,Math.min(i.quantity,Number(e.target.value)||0))}}))}
+                    className="border rounded-lg px-3 py-2 text-sm" />
+                  <input value={shortageRows[i.productId]?.reason || ''} onChange={e=>setShortageRows(s=>({...s,[i.productId]:{...(s[i.productId]||{available:i.quantity}),reason:e.target.value}}))}
+                    className="border rounded-lg px-3 py-2 text-sm" placeholder="سبب النقص" />
+                </div>
+              ))}
+            </div>
+            <div className="flex justify-end gap-2 mt-5">
+              <button onClick={()=>setShowShortageModal(false)} className="px-4 py-2 bg-slate-100 rounded-lg text-sm">إلغاء</button>
+              <button onClick={submitShortage} className="px-4 py-2 bg-amber-500 rounded-lg font-bold text-sm">إرسال إشعار النقص للصيدلية</button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

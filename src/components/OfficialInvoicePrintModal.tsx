@@ -1,7 +1,6 @@
 import React, { useRef } from 'react';
 import { Printer, X, Download, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { NewmaxLogo } from './NewmaxLogo';
-import { WAREHOUSE_CONFIG } from '../data/mockData';
 
 interface PrintableInvoiceItem {
   code?: string;
@@ -18,7 +17,6 @@ interface PrintableInvoiceItem {
 interface PrintableInvoiceData {
   invoiceNumber: string;
   orderNumber?: string;
-  alAmeenVoucher?: string;
   date: string;
   dueDate?: string;
   pharmacyName: string;
@@ -217,14 +215,14 @@ export const OfficialInvoicePrintModal: React.FC<OfficialInvoicePrintModalProps>
                   مستودع نيومكس للأدوية ومستحضرات التجميل
                 </div>
                 <div className="text-[10px] text-slate-500">
-                  ترخيص وزارة الصحة: <strong className="font-mono text-slate-800">{WAREHOUSE_CONFIG.licenseNumber}</strong> • السجل التجاري: 18402/د
+                  ترخيص وزارة الصحة: <strong className="font-mono text-slate-800">{data.licenseNumber || ''}</strong> • السجل التجاري: 18402/د
                 </div>
               </div>
 
               <div className="text-left font-mono space-y-0.5 sm:text-left sm:self-end">
                 <div className="text-[10px] text-slate-500 uppercase tracking-wider">REPUBLIC OF SYRIA — MOH ACCREDITED</div>
-                <div className="text-xs font-bold text-slate-800" dir="ltr">{WAREHOUSE_CONFIG.phone}</div>
-                <div className="text-[11px] text-slate-500" dir="rtl">{WAREHOUSE_CONFIG.address}</div>
+                <div className="text-xs font-bold text-slate-800" dir="ltr">{data.phone || ''}</div>
+                <div className="text-[11px] text-slate-500" dir="rtl">{data.address || ''}</div>
               </div>
             </div>
 
@@ -248,7 +246,7 @@ export const OfficialInvoicePrintModal: React.FC<OfficialInvoicePrintModalProps>
               <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
                 <span className="text-slate-400 block text-[10px] font-bold">رقم الطلبية / القيد:</span>
                 <span className="font-mono font-bold text-slate-800 text-xs">
-                  {data.alAmeenVoucher || data.orderNumber || 'AL-AMEEN-VOUCHER'}
+                  {data.orderNumber || 'NEWMAX-ORDER'}
                 </span>
               </div>
 

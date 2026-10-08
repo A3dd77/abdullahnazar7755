@@ -16,12 +16,11 @@ export interface Product {
   minOrderQuantity: number;
   storage: string; // شروط التخزين
   barcode: string;
-  alAmeenCode: string; // رمز الصنف في الأمين 10
   description: string;
   isFeatured?: boolean;
   tags?: ('popular' | 'new' | 'in_stock' | 'wholesale_deal')[];
   image: string;
-  hiddenFields?: string[]; // قائمة الحقول المخفية أو الملغى عرضها في بطاقة المواصفات (مثل alAmeenCode, barcode, packageSize, form, strength, unit, storage)
+  hiddenFields?: string[]; // قائمة الحقول المخفية أو الملغى عرضها في بطاقة المواصفات (مثل barcode, packageSize, form, strength, unit, storage)
   bonusOffer?: string;
   hasOffer?: boolean;
 }
@@ -39,7 +38,6 @@ export interface PharmacyAccount {
   id: string;
   name: string;
   customerId: string; // DEMO-10452
-  alAmeenAccountId: string; // ACC-4491
   licenseNumber: string;
   pharmacistName: string;
   email?: string;
@@ -49,6 +47,19 @@ export interface PharmacyAccount {
   city: string;
   creditLimit: number; // SYP
   currentBalance: number; // SYP الرصيد المستحق
+  guaranteeAmount?: number;
+  guaranteeWithdrawnAmount?: number;
+  guaranteeStatus?: 'active' | 'partially_withdrawn' | 'withdrawn' | 'released';
+  guaranteeWithdrawalReason?: string;
+  guaranteeWithdrawnAt?: string;
+  creditLimitHistory?: Array<{
+    id: string;
+    oldLimit: number;
+    newLimit: number;
+    reasonType: 'initial_approval' | 'guarantee_withdrawal' | 'late_payment' | 'admin_request' | 'risk_review' | 'other';
+    reasonText: string;
+    changedAt: string;
+  }>;
   status: 'active' | 'suspended' | 'pending';
   lastOrderDate: string;
   salesRep: string; // مندوب المستودع
@@ -82,6 +93,18 @@ export type OrderStatus =
   | 'مكتمل'
   | 'ملغي';
 
+export interface ShortageDetail {
+  id: string;
+  productId: string;
+  productName: string;
+  requestedQty: number;
+  availableQty: number;
+  reason: string;
+  createdAt: string;
+  resolvedAt?: string;
+  decision?: 'accepted' | 'cancelled';
+}
+
 export interface OrderItem {
   productId: string;
   productName: string;
@@ -96,7 +119,6 @@ export interface OrderItem {
   subtotal: number;
   availabilityStatus?: 'available' | 'unavailable' | 'partial';
   wasModified?: boolean;
-  alAmeenCode?: string;
 }
 
 export interface OrderTimelineStep {
@@ -148,9 +170,10 @@ export interface Order {
   modificationNote?: string;
   timeline?: OrderTimelineStep[];
   activityLog?: OrderActivityLogItem[];
-  syncedToAlAmeen?: boolean;
-  alAmeenSyncStatus?: string;
-  alAmeenVoucherNumber?: string;
+  shortageDetails?: ShortageDetail[];
+  shortageNotice?: string;
+  shortageDecision?: 'accepted' | 'cancelled';
+  shortageResolvedAt?: string;
 }
 
 export interface InAppNotification {
@@ -187,8 +210,6 @@ export interface Invoice {
   pharmacyId: string;
   pharmacyName: string;
   customerId?: string;
-  alAmeenVoucher?: string;
-  syncedFromAlAmeen: boolean;
 }
 
 export interface WarehouseConfig {
@@ -210,16 +231,6 @@ export interface WarehouseConfig {
   allowWhatsAppDirectOrder?: boolean;
   showAnnouncement?: boolean;
   announcementBanner?: string;
-}
-
-export interface AlAmeenSyncStatus {
-  connected: boolean;
-  statusText: string;
-  productsSynced: number;
-  pharmaciesSynced: number;
-  ordersPendingSync: number;
-  invoicesSynced: number;
-  lastSyncTimestamp: string;
 }
 
 export interface AccreditationRequirement {

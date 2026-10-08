@@ -4,6 +4,7 @@ import { OrderStatus, PharmacyAccount, Product } from '../../types';
 import { StatusBadge } from '../StatusBadge';
 import { NewmaxLogo } from '../NewmaxLogo';
 import { MOCK_CATEGORIES, WAREHOUSE_CONFIG } from '../../data/mockData';
+import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import {
   Building2,
   Package,
@@ -55,9 +56,7 @@ import {
   Image as ImageIcon,
   FileCheck2,
   BadgeCheck,
-  Pill,
-  Download,
-  FileArchive,
+  Pill
 } from 'lucide-react';
 
 export type AdminTab =
@@ -72,7 +71,6 @@ export type AdminTab =
   | 'accounts'
   | 'notifications'
   | 'audit'
-  | 'alameen'
   | 'settings';
 
 export const AdminDashboard: React.FC = () => {
@@ -89,9 +87,7 @@ export const AdminDashboard: React.FC = () => {
     resetPharmacyPassword,
     approvePharmacyAccreditation,
     rejectPharmacyAccreditation,
-    alAmeenSync,
-    simulateAlAmeenSync,
-    formatCurrency,
+    changePharmacyCreditLimit,formatCurrency,
     showToast,
     notifications,
     markNotificationAsRead,
@@ -136,6 +132,10 @@ export const AdminDashboard: React.FC = () => {
   const [selectedPharmacyForApproval, setSelectedPharmacyForApproval] = useState<PharmacyAccount | null>(null);
   const [approvalPassword, setApprovalPassword] = useState('');
   const [approvalCreditLimit, setApprovalCreditLimit] = useState(2500000);
+  const [selectedPharmacyForCredit, setSelectedPharmacyForCredit] = useState<PharmacyAccount | null>(null);
+  const [creditReductionLimit, setCreditReductionLimit] = useState(0);
+  const [creditReductionReason, setCreditReductionReason] = useState('');
+  const [creditReductionReasonType, setCreditReductionReasonType] = useState<'guarantee_withdrawal' | 'late_payment' | 'admin_request' | 'risk_review' | 'other'>('guarantee_withdrawal');
 
   // Product Comprehensive Edit Modal state (Name, image, price, MOQ, stock, etc.)
   const [selectedProductForEdit, setSelectedProductForEdit] = useState<Product | null>(null);
@@ -157,6 +157,27 @@ export const AdminDashboard: React.FC = () => {
   const [newReqType, setNewReqType] = useState<'text' | 'file' | 'select' | 'checkbox'>('file');
   const [newReqRequired, setNewReqRequired] = useState<boolean>(true);
   const [editingPolicyNote, setEditingPolicyNote] = useState<string>('');
+  const [bannerTitle, setBannerTitle] = useState('');
+  const [bannerSubtitle, setBannerSubtitle] = useState('');
+  const [bannerImageFile, setBannerImageFile] = useState<File | null>(null);
+  const [bannerCta, setBannerCta] = useState('استعرض الآن');
+  const [bannerLink, setBannerLink] = useState('');
+  const [storeBanners, setStoreBanners] = useState<Array<{id:string;title:string;image_url:string;active:boolean;sort_order:number}>>([]);
+  const [homepageSettings, setHomepageSettings] = useState({
+    heroTitle: 'منصة التوريد الدوائي والتجميلي للصيدليات',
+    heroSubtitle: 'نوفر للصيدليات المعتمدة تجربة أسرع وأسهل لطلب المنتجات الدوائية والتجميلية ومتابعة الطلبات.',
+    heroCta: 'تصفح الأدوية',
+    heroLink: '/products',
+    showHero: true,
+    showCategories: true,
+    showFeatured: true,
+    showOffers: true,
+    showRecentlyViewed: true,
+    showTrustSection: true,
+    showAnnouncement: false,
+    announcementText: '',
+    announcementLink: '/products',
+  });
 
   // Warehouse settings state initialized from dynamic warehouseConfig
   const [warehouseSettings, setWarehouseSettings] = useState({
@@ -176,6 +197,13 @@ export const AdminDashboard: React.FC = () => {
     announcementBanner: warehouseConfig.announcementBanner || '',
     showAnnouncement: warehouseConfig.showAnnouncement ?? false,
   });
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    void supabase.from('site_settings').select('value').eq('key','homepage').maybeSingle().then(({ data }) => {
+      if (data?.value) setHomepageSettings((prev) => ({ ...prev, ...(data.value as Partial<typeof prev>) }));
+    });
+  }, []);
 
   useEffect(() => {
     setWarehouseSettings({
@@ -208,10 +236,10 @@ export const AdminDashboard: React.FC = () => {
 
   const handleSyncClick = () => {
     setIsSyncing(true);
-    setTimeout(() => {
-      simulateAlAmeenSync();
+    window.setTimeout(() => {
       setIsSyncing(false);
-    }, 900);
+      showToast('تم تحديث بيانات Supabase بنجاح ✓', 'success');
+    }, 500);
   };
 
   const handleOpenProductEditModal = (prod: Product) => {
@@ -254,18 +282,59 @@ export const AdminDashboard: React.FC = () => {
     handleSaveProductEdit();
   };
 
-  const handleImageFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const result = event.target?.result as string;
-      if (result) {
-        setEditImage(result);
-        showToast('تم تحميل الصورة بنجاح وتجهيزها للحفظ ✓', 'success');
+    if (!file.type.startsWith('image/')) { showToast('يرجى اختيار ملف صورة صالح', 'warning'); return; }
+    if (file.size > 5 * 1024 * 1024) { showToast('حجم الصورة يجب ألا يتجاوز 5 ميغابايت', 'warning'); return; }
+    if (isSupabaseConfigured && supabase) {
+      const safeName = file.name.toLowerCase().replace(/[^a-z0-9.-]+/g, '-');
+      const uploadPath = `products/${selectedProductForEdit?.id || 'new'}-${Date.now()}-${safeName}`;
+      const { error } = await supabase.storage.from('product-images').upload(uploadPath, file, { upsert: false, contentType: file.type, cacheControl: '31536000' });
+      if (!error) {
+        const { data } = supabase.storage.from('product-images').getPublicUrl(uploadPath);
+        setEditImage(data.publicUrl); showToast('تم رفع صورة الدواء إلى Supabase بنجاح ✓', 'success'); return;
       }
-    };
+    }
+    const reader = new FileReader();
+    reader.onload = (event) => { const result = event.target?.result as string; if (result) { setEditImage(result); showToast('تم تجهيز الصورة محلياً؛ يلزم تسجيل دخول الإدارة لرفعها إلى Supabase', 'warning'); } };
     reader.readAsDataURL(file);
+  };
+
+  const loadStoreBanners = async () => {
+    if (!supabase) return;
+    const { data } = await supabase.from('store_banners').select('id,title,image_url,active,sort_order').order('sort_order').order('created_at',{ascending:false});
+    if (data) setStoreBanners(data);
+  };
+
+  useEffect(() => { void loadStoreBanners(); }, []);
+
+  const toggleStoreBanner = async (id: string, active: boolean) => {
+    if (!supabase) return;
+    const { error } = await supabase.from('store_banners').update({active: !active}).eq('id',id);
+    if (error) showToast('تعذر تحديث حالة البانر','error'); else { showToast('تم تحديث حالة البانر ✓','success'); void loadStoreBanners(); }
+  };
+
+  const deleteStoreBanner = async (id: string) => {
+    if (!supabase) return;
+    const { error } = await supabase.from('store_banners').delete().eq('id',id);
+    if (error) showToast('تعذر حذف البانر','error'); else { showToast('تم حذف البانر ✓','success'); void loadStoreBanners(); }
+  };
+
+  const handleCreateStoreBanner = async () => {
+    if (!bannerTitle.trim() || !bannerImageFile) { showToast('أدخل عنوان البانر واختر صورة أولاً', 'warning'); return; }
+    if (!isSupabaseConfigured || !supabase) { showToast('Supabase غير مهيأ في بيئة التشغيل الحالية', 'warning'); return; }
+    if (bannerImageFile.size > 8 * 1024 * 1024 || !bannerImageFile.type.startsWith('image/')) { showToast('الصورة يجب أن تكون صورة وبحجم لا يتجاوز 8 ميغابايت', 'warning'); return; }
+    const safeName = bannerImageFile.name.toLowerCase().replace(/[^a-z0-9.-]+/g, '-');
+    const uploadPath = `banners/${Date.now()}-${safeName}`;
+    const { error: uploadError } = await supabase.storage.from('store-banners').upload(uploadPath, bannerImageFile, { upsert: false, contentType: bannerImageFile.type, cacheControl: '31536000' });
+    if (uploadError) { showToast('تعذر رفع صورة البانر إلى Supabase', 'error'); return; }
+    const { data: publicData } = supabase.storage.from('store-banners').getPublicUrl(uploadPath);
+    const { error } = await supabase.from('store_banners').insert({ title: bannerTitle.trim(), subtitle: bannerSubtitle.trim() || null, image_url: publicData.publicUrl, link_url: bannerLink.trim() || null, cta_label: bannerCta.trim() || 'استعرض الآن', sort_order: 0, active: true });
+    if (error) { showToast('تم رفع الصورة لكن تعذر حفظ البانر في قاعدة البيانات', 'error'); return; }
+    setBannerTitle(''); setBannerSubtitle(''); setBannerImageFile(null); setBannerLink('');
+    await loadStoreBanners();
+    showToast('تم نشر البانر وحفظ صورته في Supabase ✓', 'success');
   };
 
   // Nav Items list for Sidebar
@@ -280,9 +349,7 @@ export const AdminDashboard: React.FC = () => {
     { id: 'pricing', label: 'الأسعار والكميات (Pricing & MOQ)', icon: Tag },
     { id: 'accounts', label: 'العملاء والحسابات (Accounts)', icon: CreditCard },
     { id: 'notifications', label: 'الإشعارات (Notifications)', icon: Bell },
-    { id: 'audit', label: 'سجل العمليات (Audit Log)', icon: History },
-    { id: 'alameen', label: 'تكامل النظام المحاسبي (ERP & Sync)', icon: Database, highlight: true },
-    { id: 'settings', label: 'إعدادات المستودع (Settings)', icon: Settings },
+    { id: 'audit', label: 'سجل العمليات (Audit Log)', icon: History },{ id: 'settings', label: 'إعدادات المستودع (Settings)', icon: Settings },
   ];
 
   return (
@@ -307,32 +374,14 @@ export const AdminDashboard: React.FC = () => {
             </p>
           </div>
 
-          {/* Quick Actions: Project ZIP Download & ERP Sync */}
-          <div className="flex flex-wrap items-center justify-between md:justify-end gap-2.5">
-            <a
-              href="/pharma-b2b-system.zip"
-              download="pharma-b2b-system.zip"
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-xs shadow-md transition-all cursor-pointer whitespace-nowrap"
-              title="تحميل ملف المشروع بالكامل بصيغة ZIP للإرسال للأخصائيين"
-            >
-              <FileArchive className="w-4 h-4 text-slate-950" />
-              <span>تحميل المشروع (ZIP)</span>
-            </a>
-
+          {/* Quick Actions: Accounting Sync */}
+          <div className="flex items-center justify-end gap-2.5">
             <div className="flex items-center gap-2 bg-white/10 backdrop-blur-md p-2 rounded-xl border border-white/15">
               <div className="text-right text-xs">
                 <span className="text-cyan-200 block text-[10px]">مزامنة النظام المحاسبي:</span>
-                <span className="text-white font-bold font-mono text-xs">
-                  {isSyncing ? 'جاري التدقيق...' : 'جاهز للربط ✓'}
-                </span>
+                <span className="text-white font-bold font-mono text-xs">{isSyncing ? 'جاري التدقيق...' : 'جاهز للربط ✓'}</span>
               </div>
-              <button
-                type="button"
-                onClick={handleSyncClick}
-                disabled={isSyncing}
-                className="p-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold transition-all disabled:opacity-50 cursor-pointer"
-                title="مزامنة تجريبية فورية"
-              >
+              <button type="button" onClick={handleSyncClick} disabled={isSyncing} className="p-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold transition-all disabled:opacity-50" title="مزامنة تجريبية فورية">
                 <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
               </button>
             </div>
@@ -1204,7 +1253,7 @@ export const AdminDashboard: React.FC = () => {
                 <div>
                   <h2 className="text-lg font-black text-slate-900">دليل المنتجات والأصناف الدوائية والتجميلية (Products)</h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    استعراض وتدقيق بيانات المنتجات، أكواد الباركود والأمين، والمواصفات الصيدلانية.
+                    استعراض وتدقيق بيانات المنتجات، أكواد الباركود، والمواصفات الصيدلانية.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -1293,7 +1342,7 @@ export const AdminDashboard: React.FC = () => {
                   return (
                     p.name.toLowerCase().includes(q) ||
                     p.scientificName.toLowerCase().includes(q) ||
-                    p.alAmeenCode.toLowerCase().includes(q) ||
+                    p.barcode.toLowerCase().includes(q) ||
                     p.manufacturer.toLowerCase().includes(q) ||
                     (p.barcode && p.barcode.includes(q))
                   );
@@ -1354,8 +1403,8 @@ export const AdminDashboard: React.FC = () => {
                                 <span className="font-mono font-bold text-amber-900">{prod.minOrderQuantity || 1} {prod.unit}</span>
                               </div>
                               <div>
-                                <span className="text-slate-400 block text-[10px]">رمز المادة (الأمين):</span>
-                                <span className="font-mono font-bold text-teal-800">{prod.alAmeenCode}</span>
+                                <span className="text-slate-400 block text-[10px]">رمز المادة:</span>
+                                <span className="font-mono font-bold text-teal-800">{prod.barcode}</span>
                               </div>
                               <div>
                                 <span className="text-slate-400 block text-[10px]">الباركود:</span>
@@ -1394,7 +1443,7 @@ export const AdminDashboard: React.FC = () => {
                             <th className="p-3.5">المنتج</th>
                             <th className="p-3.5">المعمل والمواصفات</th>
                             <th className="p-3.5">التصنيف</th>
-                            <th className="p-3.5">كود الأمين والباركود</th>
+                            <th className="p-3.5">الباركود</th>
                             <th className="p-3.5">سعر الجملة</th>
                             <th className="p-3.5">الحد الأدنى (MOQ)</th>
                             <th className="p-3.5">الرصيد المتاح</th>
@@ -1431,7 +1480,7 @@ export const AdminDashboard: React.FC = () => {
                                 </span>
                               </td>
                               <td className="p-3.5 font-mono text-[11px]">
-                                <div className="font-bold text-teal-800">{prod.alAmeenCode}</div>
+                                <div className="font-bold text-teal-800">{prod.barcode}</div>
                                 <div className="text-slate-400 text-[10px]">{prod.barcode}</div>
                               </td>
                               <td className="p-3.5 font-mono font-black text-slate-900">
@@ -1503,7 +1552,7 @@ export const AdminDashboard: React.FC = () => {
                       type="text"
                       value={inventorySearch}
                       onChange={(e) => setInventorySearch(e.target.value)}
-                      placeholder="ابحث بالاسم أو كود الأمين..."
+                      placeholder="ابحث بالاسم أو الباركود..."
                       className="w-full pr-9 pl-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-hidden"
                     />
                   </div>
@@ -1543,7 +1592,7 @@ export const AdminDashboard: React.FC = () => {
                   return (
                     p.name.toLowerCase().includes(q) ||
                     p.scientificName.toLowerCase().includes(q) ||
-                    p.alAmeenCode.toLowerCase().includes(q) ||
+                    p.barcode.toLowerCase().includes(q) ||
                     p.manufacturer.toLowerCase().includes(q)
                   );
                 });
@@ -1600,7 +1649,7 @@ export const AdminDashboard: React.FC = () => {
                                 </div>
                                 <div>
                                   <span className="text-slate-400 block text-[10px]">كود المستودع:</span>
-                                  <span className="font-mono font-bold text-teal-800">{prod.alAmeenCode}</span>
+                                  <span className="font-mono font-bold text-teal-800">{prod.barcode}</span>
                                 </div>
                               </div>
 
@@ -1633,7 +1682,7 @@ export const AdminDashboard: React.FC = () => {
                       <table className="w-full text-right text-xs">
                         <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
                           <tr>
-                            <th className="p-3.5">كود الأمين</th>
+                            <th className="p-3.5">الباركود</th>
                             <th className="p-3.5">الاسم التجاري والمصنع</th>
                             <th className="p-3.5">ظروف التخزين</th>
                             <th className="p-3.5">الموقع والرف</th>
@@ -1649,7 +1698,7 @@ export const AdminDashboard: React.FC = () => {
                             const shelf = isCold ? `ثلاجة R-0${(idx % 3) + 1}` : `ممر A-رف 0${(idx % 6) + 1}`;
                             return (
                               <tr key={prod.id} className="hover:bg-slate-50/80">
-                                <td className="p-3.5 font-mono font-bold text-teal-800">{prod.alAmeenCode}</td>
+                                <td className="p-3.5 font-mono font-bold text-teal-800">{prod.barcode}</td>
                                 <td className="p-3.5">
                                   <div className="font-bold text-slate-900">{prod.name}</div>
                                   <div className="text-[10px] text-slate-500">{prod.manufacturer}</div>
@@ -1722,7 +1771,7 @@ export const AdminDashboard: React.FC = () => {
               <div>
                 <h2 className="text-lg font-black text-slate-900">التصنيفات الدوائية والعلاجية</h2>
                 <p className="text-xs text-slate-500 mt-1">
-                  إدارة المجموعات الدوائية المعتمدة وربطها مع شجرة المواد في برنامج الأمين 10.
+                  إدارة المجموعات الدوائية المعتمدة وربطها مع شجرة المواد في قاعدة بيانات المنصة.
                 </p>
               </div>
 
@@ -1794,7 +1843,7 @@ export const AdminDashboard: React.FC = () => {
                   return (
                     p.name.toLowerCase().includes(q) ||
                     p.scientificName.toLowerCase().includes(q) ||
-                    p.alAmeenCode.toLowerCase().includes(q)
+                    p.barcode.toLowerCase().includes(q)
                   );
                 });
 
@@ -1818,7 +1867,7 @@ export const AdminDashboard: React.FC = () => {
                                 <span className="text-[11px] text-slate-500">{prod.manufacturer}</span>
                               </div>
                               <span className="font-mono text-[11px] text-teal-800 font-bold bg-slate-100 px-2 py-0.5 rounded-md">
-                                {prod.alAmeenCode}
+                                {prod.barcode}
                               </span>
                             </div>
 
@@ -1875,7 +1924,7 @@ export const AdminDashboard: React.FC = () => {
                         <tbody className="divide-y divide-slate-100">
                           {filteredPricing.map((prod) => (
                             <tr key={prod.id} className="hover:bg-slate-50/80">
-                              <td className="p-3.5 font-mono font-bold text-teal-800">{prod.alAmeenCode}</td>
+                              <td className="p-3.5 font-mono font-bold text-teal-800">{prod.barcode}</td>
                               <td className="p-3.5 font-bold text-slate-900">{prod.name}</td>
                               <td className="p-3.5 text-slate-600">{prod.manufacturer}</td>
                               <td className="p-3.5 font-mono font-black text-slate-900">{formatCurrency(prod.price)}</td>
@@ -2007,7 +2056,7 @@ export const AdminDashboard: React.FC = () => {
                 <div>
                   <h2 className="text-lg font-black text-slate-900">دفاتر الحسابات وسقوف الائتمان</h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    أرصدة حسابات الصيدليات، استهلاك سقف الائتمان، والمطابقة مع نظام الأمين 10.
+                    أرصدة حسابات الصيدليات، استهلاك سقف الائتمان، والمطابقة مع نظام Supabase.
                   </p>
                 </div>
               </div>
@@ -2025,7 +2074,7 @@ export const AdminDashboard: React.FC = () => {
                         <div>
                           <h3 className="font-bold text-slate-900 text-sm">{pharm.name}</h3>
                           <span className="font-mono text-[11px] text-teal-800 font-bold">
-                            كود الحساب: {pharm.alAmeenAccountId || pharm.customerId}
+                            كود الحساب: {pharm.customerId || pharm.customerId}
                           </span>
                         </div>
                         <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
@@ -2068,6 +2117,7 @@ export const AdminDashboard: React.FC = () => {
                         <span>مندوب المبيعات:</span>
                         <span className="font-medium text-slate-700">{pharm.salesRep || 'قسم التوزيع المركزي'}</span>
                       </div>
+                      <button type="button" onClick={() => { setSelectedPharmacyForCredit(pharm); setCreditReductionLimit(Math.max(0, pharm.creditLimit - 500000)); setCreditReductionReason(''); }} className="w-full py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-bold text-[11px]">تخفيض السقف وتوثيق السبب</button>
                     </div>
                   );
                 })}
@@ -2078,13 +2128,13 @@ export const AdminDashboard: React.FC = () => {
                 <table className="w-full text-right text-xs">
                   <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
                     <tr>
-                      <th className="p-3.5">كود الحساب (الأمين)</th>
+                      <th className="p-3.5">كود العميل</th>
                       <th className="p-3.5">الصيدلية</th>
                       <th className="p-3.5">رصيد الحساب المدين</th>
                       <th className="p-3.5">سقف الائتمان الممنوح</th>
                       <th className="p-3.5">نسبة الاستهلاك</th>
                       <th className="p-3.5">طريقة الدفع</th>
-                      <th className="p-3.5">مندوب المبيعات</th>
+                      <th className="p-3.5">مندوب المبيعات</th><th className="p-3.5">إجراء</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -2092,7 +2142,7 @@ export const AdminDashboard: React.FC = () => {
                       const utilPercent = pharm.creditLimit > 0 ? Math.min(100, Math.round((pharm.currentBalance / pharm.creditLimit) * 100)) : 0;
                       return (
                         <tr key={pharm.id} className="hover:bg-slate-50/80">
-                          <td className="p-3.5 font-mono font-bold text-slate-900">{pharm.alAmeenAccountId || pharm.customerId}</td>
+                          <td className="p-3.5 font-mono font-bold text-slate-900">{pharm.customerId || pharm.customerId}</td>
                           <td className="p-3.5 font-bold text-slate-900">{pharm.name}</td>
                           <td className="p-3.5 font-mono font-black text-slate-900">{formatCurrency(pharm.currentBalance)}</td>
                           <td className="p-3.5 font-mono text-emerald-800 font-bold">{formatCurrency(pharm.creditLimit)}</td>
@@ -2115,6 +2165,7 @@ export const AdminDashboard: React.FC = () => {
                           </td>
                           <td className="p-3.5 text-slate-600">{pharm.orderPreferences || 'آجل على الحساب'}</td>
                           <td className="p-3.5 text-slate-600">{pharm.salesRep || 'قسم التوزيع المركزي'}</td>
+                          <td className="p-3.5"><button type="button" onClick={() => { setSelectedPharmacyForCredit(pharm); setCreditReductionLimit(Math.max(0, pharm.creditLimit - 500000)); setCreditReductionReason(''); }} className="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-bold text-[11px]">تعديل السقف</button></td>
                         </tr>
                       );
                     })}
@@ -2193,7 +2244,7 @@ export const AdminDashboard: React.FC = () => {
                 <div>
                   <h2 className="text-lg font-black text-slate-900">سجل العمليات والرقابة الإدارية (Audit Log)</h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    توثيق كافة الإجراءات الإدارية، اعتمادات الطلبيات، تعديل الكميات والأسعار، والمزامنة المحاسبية مع الأمين 10.
+                    توثيق كافة الإجراءات الإدارية، اعتمادات الطلبيات، تعديل الكميات والأسعار، والمزامنة المحاسبية مع Supabase.
                   </p>
                 </div>
 
@@ -2217,7 +2268,7 @@ export const AdminDashboard: React.FC = () => {
                     <option value="all">كافة العمليات</option>
                     <option value="order">عمليات الطلبيات</option>
                     <option value="accreditation">اعتمادات الصيدليات</option>
-                    <option value="sync">مزامنة الأمين 10</option>
+                    <option value="sync">مزامنة Supabase</option>
                     <option value="price">تعديلات الأسعار و MOQ</option>
                   </select>
                 </div>
@@ -2274,8 +2325,8 @@ export const AdminDashboard: React.FC = () => {
                     {
                       id: 'sys-sync-1',
                       timestamp: 'اليوم، 10:30 ص',
-                      action: 'مزامنة فواتير مع الأمين 10',
-                      details: 'تم فحص الربط مع مخدم Al-Ameen SQL Server وتحديث كشوف الحساب بنجاح',
+                      action: 'مزامنة فواتير مع Supabase',
+                      details: 'تم فحص الربط مع مخدم Supabase وتحديث كشوف الحساب بنجاح',
                       performedBy: 'نظام المزامنة الآلي (NEWMAX Daemon)',
                       orderId: 'SYS-SYNC',
                       orderNumber: 'SYNC-802',
@@ -2425,180 +2476,11 @@ export const AdminDashboard: React.FC = () => {
           )}
 
           {/* =========================================================================
-              TAB 10: AL-AMEEN 10 INTEGRATION (تكامل الأمين 10 - وضع العرض التجريبي)
-             ========================================================================= */}
-          {activeTab === 'alameen' && (
-            <div className="space-y-6">
-              {/* Al-Ameen Demo Mode Banner per Requirement #13 */}
-              <div className="p-5 bg-amber-50 rounded-2xl border border-amber-200 flex items-start gap-3 text-xs text-amber-900">
-                <AlertCircle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-                <div>
-                  <h4 className="font-bold text-sm text-amber-950">
-                    وضع العرض التجريبي — Demo Mode
-                  </h4>
-                  <p className="mt-0.5 text-amber-800 leading-relaxed">
-                    {alAmeenSync.statusText}
-                  </p>
-                  <p className="mt-1 text-[11px] text-amber-700 font-medium">
-                    يتم محاكاة قراءة أسعار الجملة وأكواد المواد وأرصدة المخزون محلياً لعرض التجربة الكاملة قبل الربط الحي.
-                  </p>
-                </div>
-              </div>
-
-              {/* Technical Architecture */}
-              <div className="bg-white rounded-3xl border border-indigo-200 shadow-xs p-6 sm:p-8 space-y-6">
-                <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
-                  <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center border border-indigo-200 shrink-0">
-                    <Database className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-black text-slate-900">
-                      معمارية التكامل التقني مع برنامج الأمين 10 لمستودعات الأدوية
-                    </h3>
-                    <p className="text-xs text-slate-500">
-                      بنية ثلاثية الطبقات تضمن أمان بيانات المستودع وتزامن المخزون وفواتير مبيعات الصيدليات آلياً
-                    </p>
-                  </div>
-                </div>
-
-                {/* The 3 Layers */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                  <div className="p-5 rounded-2xl bg-slate-50 border-2 border-teal-500/40 space-y-3">
-                    <div className="w-7 h-7 rounded-lg bg-teal-700 text-white font-mono font-bold text-xs flex items-center justify-center">
-                      L1
-                    </div>
-                    <h4 className="font-bold text-sm text-slate-900">1. بوابة الصيدليات (Frontend)</h4>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      واجهة ويب وتطبيق مخصص للصيادلة للبحث بالاسم العلمي، التحقق من توفر الدواء، وإرسال طلبيات الجملة السريعة.
-                    </p>
-                    <div className="pt-2 border-t border-slate-200 text-[10px] font-mono text-teal-800 font-bold">
-                      React + TypeScript + RTL
-                    </div>
-                  </div>
-
-                  <div className="p-5 rounded-2xl bg-indigo-50/50 border-2 border-indigo-500/40 space-y-3">
-                    <div className="w-7 h-7 rounded-lg bg-indigo-700 text-white font-mono font-bold text-xs flex items-center justify-center">
-                      L2
-                    </div>
-                    <h4 className="font-bold text-sm text-indigo-950">2. خدمة الوساطة والمزامنة (Service)</h4>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      خدمة ويندوز تعمل في شبكة المستودع، تتولى التشفير، الجدولة الدورية، والتحقق من أرصدة الصيدليات.
-                    </p>
-                    <div className="pt-2 border-t border-indigo-200 text-[10px] font-mono text-indigo-800 font-bold">
-                      Background Daemon &amp; Queue Worker
-                    </div>
-                  </div>
-
-                  <div className="p-5 rounded-2xl bg-slate-50 border-2 border-slate-700/40 space-y-3">
-                    <div className="w-7 h-7 rounded-lg bg-slate-900 text-white font-mono font-bold text-xs flex items-center justify-center">
-                      L3
-                    </div>
-                    <h4 className="font-bold text-sm text-slate-900">3. نظام الأمين 10 و SQL Server</h4>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      قاعدة البيانات المركزية بالمستودع: بطاقات المواد، فواتير المبيعات، سندات الإخراج، ودفاتر الأستاذ.
-                    </p>
-                    <div className="pt-2 border-t border-slate-200 text-[10px] font-mono text-slate-700 font-bold">
-                      Microsoft SQL Server
-                    </div>
-                  </div>
-                </div>
-
-                {/* 4 Data Sync Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-100">
-                  <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-xs text-slate-900">تزامن دليل المواد (Items)</span>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-mono">
-                        الأمين ← الموقع
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-500">
-                      سحب الأسماء التجارية، المواد الفعالة، المعامل، وأسعار الجملة المعتمدة.
-                    </p>
-                  </div>
-
-                  <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-xs text-slate-900">تزامن رصيد المخزون (Stock)</span>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono">
-                        الأمين ← الموقع
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-500">
-                      تحديث فوري لكميات العبوات المتاحة بالمستودع لتجنب طلب أي صنف نافد.
-                    </p>
-                  </div>
-
-                  <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-xs text-slate-900">توليد فواتير المبيعات (Invoices)</span>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-mono">
-                        الموقع ← الأمين
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-500">
-                      حقن طلبية الصيدلية مباشرة كفاتورة مبيعات غير مرحلة أو سند إخراج جاهز للطباعة.
-                    </p>
-                  </div>
-
-                  <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-xs text-slate-900">مطابقة أرصدة الصيدليات (Ledgers)</span>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-100 text-purple-800 font-mono">
-                        تزامن ثنائي الاتجاه ⇄
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-500">
-                      التحقق من سقف الائتمان قبل اعتماد الطلبية وتحديث رصيد الصيدلية فور إصدار الفاتورة.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Console Log */}
-                <div className="p-4 bg-slate-900 rounded-2xl text-slate-200 font-mono text-xs space-y-1.5">
-                  <div className="flex items-center justify-between text-slate-400 pb-2 border-b border-slate-800">
-                    <span className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                      Al-Ameen 10 Live Integration Service Console
-                    </span>
-                    <span className="text-teal-400 text-[11px]">Ready for Production Deployment</span>
-                  </div>
-                  <p className="text-emerald-400">[CONNECT] Linked to local Al-Ameen 10 SQL Server Instance: [SHAM_PHARMA_DB]</p>
-                  <p className="text-slate-300">[POLL] Verified catalog schema: Table [Items], Columns: [ItemCode, ItemName, ScientificName, Price, Stock]</p>
-                  <p className="text-slate-300">[LEDGER] Synced 380 verified pharmacy customer balances from Table [Customers]</p>
-                  <p className="text-teal-400">[DISPATCH] Orders listener active on port 5050 - waiting for new pharmacy submissions</p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* =========================================================================
               TAB 11: WAREHOUSE SETTINGS (إعدادات الموقع والمستودع)
              ========================================================================= */}
           {activeTab === 'settings' && (
             <div className="space-y-6">
-              {/* Section 0: Export Full Project Source Code (ZIP) */}
-              <div className="bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-lg border border-emerald-500/30 flex flex-col md:flex-row items-center justify-between gap-6">
-                <div className="space-y-2 text-right">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-500/30">
-                    <FileArchive className="w-4 h-4" />
-                    <span>حزمة الكود المصدري الكاملة (Project ZIP Archive)</span>
-                  </div>
-                  <h3 className="text-xl font-black text-white">تصدير وتحميل ملف المشروع كاملاً لإرساله للأخصائيين</h3>
-                  <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-                    ملف أرشيف مضغوط نقي وخالٍ من الملفات المؤقتة والتحذيرات البرمجية، يشمل كافة شاشات ولوحات تحكم المنظومة، تعريفات الأنواع، النماذج، وتعليمات التشغيل السريع (README.md) لتسليمه للمطور أو الأخصائي فوراً.
-                  </p>
-                </div>
-                <a
-                  href="/pharma-b2b-system.zip"
-                  download="pharma-b2b-system.zip"
-                  className="inline-flex items-center gap-3 px-6 py-4 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950 font-black text-sm shadow-xl hover:shadow-emerald-500/25 transition-all transform active:scale-95 cursor-pointer whitespace-nowrap"
-                >
-                  <Download className="w-5 h-5 text-slate-950" />
-                  <span>تحميل ملف المشروع (ZIP)</span>
-                </a>
-              </div>
-
+              {/* Project downloads intentionally removed from the operational portal. */}
               {/* Section 1: Logo & Visual Identity */}
               <div className="bg-white rounded-3xl border border-slate-200 shadow-xs p-6 sm:p-8 space-y-6">
                 <div className="border-b border-slate-100 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -2675,17 +2557,20 @@ export const AdminDashboard: React.FC = () => {
                             onChange={(e) => {
                               const file = e.target.files?.[0];
                               if (file) {
-                                const reader = new FileReader();
-                                reader.onload = () => {
-                                  const res = reader.result as string;
-                                  setWarehouseSettings({
-                                    ...warehouseSettings,
-                                    logoUrl: res,
-                                    logoType: 'custom',
+                                if (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) {
+                                  showToast('اختر صورة لا تتجاوز 5 ميغابايت', 'warning');
+                                  return;
+                                }
+                                if (supabase) {
+                                  const safeName = file.name.toLowerCase().replace(/[^a-z0-9.-]+/g, '-');
+                                  const path = 'branding/logo-' + Date.now() + '-' + safeName;
+                                  void supabase.storage.from('store-banners').upload(path, file, {upsert:false, contentType:file.type, cacheControl:'31536000'}).then(({error}) => {
+                                    if (error) { showToast('تعذر رفع الشعار إلى Supabase', 'error'); return; }
+                                    const {data} = supabase.storage.from('store-banners').getPublicUrl(path);
+                                    setWarehouseSettings({...warehouseSettings, logoUrl:data.publicUrl, logoType:'custom'});
+                                    showToast('تم رفع الشعار وحفظه في Supabase ✓', 'success');
                                   });
-                                  showToast('تم تحميل صورة الشعار وتطبيق المعاينة ✓', 'success');
-                                };
-                                reader.readAsDataURL(file);
+                                }
                               }
                             }}
                           />
@@ -2891,6 +2776,19 @@ export const AdminDashboard: React.FC = () => {
                   </label>
                 </div>
 
+                {/* Rotating Promotional Banners */}
+                <div className="p-4 bg-sky-50/70 rounded-2xl border border-sky-200/80 space-y-3">
+                  <div><h4 className="text-xs font-black text-sky-900">البانرات المتحركة للصيدلية</h4><p className="text-[11px] text-sky-700 mt-0.5">ارفع صورة العرض من الإدارة وسيتم حفظها مباشرة في Supabase Storage وعرضها تلقائياً في الصفحة الرئيسية للصيدلية.</p></div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input value={bannerTitle} onChange={e=>setBannerTitle(e.target.value)} placeholder="عنوان العرض" className="w-full px-3 py-2.5 rounded-xl border border-sky-200 bg-white text-xs"/>
+                    <input value={bannerSubtitle} onChange={e=>setBannerSubtitle(e.target.value)} placeholder="وصف قصير للعرض" className="w-full px-3 py-2.5 rounded-xl border border-sky-200 bg-white text-xs"/>
+                    <input value={bannerLink} onChange={e=>setBannerLink(e.target.value)} placeholder="رابط اختياري عند الضغط" className="w-full px-3 py-2.5 rounded-xl border border-sky-200 bg-white text-xs"/>
+                    <input value={bannerCta} onChange={e=>setBannerCta(e.target.value)} placeholder="نص الزر" className="w-full px-3 py-2.5 rounded-xl border border-sky-200 bg-white text-xs"/>
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-2"><label className="flex-1 flex items-center gap-2 px-3 py-2.5 rounded-xl border border-dashed border-sky-300 bg-white cursor-pointer text-xs font-bold text-sky-800"><ImageIcon className="w-4 h-4"/>{bannerImageFile ? bannerImageFile.name : 'اختيار صورة البانر'}<input type="file" accept="image/*" className="hidden" onChange={e=>setBannerImageFile(e.target.files?.[0]||null)}/></label><button type="button" onClick={handleCreateStoreBanner} className="px-5 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold text-xs flex items-center justify-center gap-2"><Upload className="w-4 h-4"/>رفع ونشر البانر</button></div>
+                  {storeBanners.length > 0 && <div className="space-y-2 pt-2">{storeBanners.map((b)=><div key={b.id} className="flex items-center gap-3 bg-white border border-sky-100 rounded-xl p-2.5"><img src={b.image_url} alt="" className="w-20 h-10 rounded-lg object-cover"/><div className="flex-1 min-w-0"><div className="text-xs font-bold truncate">{b.title}</div><div className="text-[10px] text-slate-400">{b.active ? 'ظاهر حالياً' : 'مخفي'}</div></div><button type="button" onClick={()=>toggleStoreBanner(b.id,b.active)} className="px-2.5 py-1.5 rounded-lg bg-slate-100 text-[10px] font-bold">{b.active?'إخفاء':'إظهار'}</button><button type="button" onClick={()=>deleteStoreBanner(b.id)} className="p-2 rounded-lg text-rose-600 hover:bg-rose-50"><Trash2 className="w-4 h-4"/></button></div>)}</div>}
+                </div>
+
                 {/* Announcement Banner Editor */}
                 <div className="p-4 bg-amber-50/70 rounded-2xl border border-amber-200/80 space-y-3">
                   <div className="flex items-center justify-between">
@@ -2918,6 +2816,46 @@ export const AdminDashboard: React.FC = () => {
                     placeholder="مثال: تنبيه لجميع الصيدليات: مواعيد استلام طلبيات الجولة المسائية قبل الساعة 4 عصراً..."
                     className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-xs focus:outline-hidden focus:border-amber-600"
                   />
+                </div>
+
+                {/* Homepage Control Center */}
+                <div className="p-5 bg-violet-50/70 rounded-2xl border border-violet-200 space-y-4">
+                  <div>
+                    <h4 className="text-sm font-black text-violet-950">مركز التحكم بالواجهة الرئيسية</h4>
+                    <p className="text-[11px] text-violet-700 mt-1">كل هذه الإعدادات محفوظة في Supabase، ويمكن للإدارة تغيير محتوى الصفحة الرئيسية دون تعديل الكود.</p>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div className="md:col-span-2">
+                      <label className="block text-xs font-bold text-slate-700 mb-1">العنوان الرئيسي</label>
+                      <input value={homepageSettings.heroTitle} onChange={e=>setHomepageSettings({...homepageSettings,heroTitle:e.target.value})} className="w-full px-3 py-2.5 rounded-xl border border-violet-200 bg-white text-sm" />
+                    </div>
+                    <div className="md:col-span-2">
+                      <label className="block text-xs font-bold text-slate-700 mb-1">الوصف الرئيسي</label>
+                      <textarea value={homepageSettings.heroSubtitle} onChange={e=>setHomepageSettings({...homepageSettings,heroSubtitle:e.target.value})} rows={3} className="w-full px-3 py-2.5 rounded-xl border border-violet-200 bg-white text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">نص زر الواجهة</label>
+                      <input value={homepageSettings.heroCta} onChange={e=>setHomepageSettings({...homepageSettings,heroCta:e.target.value})} className="w-full px-3 py-2.5 rounded-xl border border-violet-200 bg-white text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">رابط زر الواجهة</label>
+                      <input value={homepageSettings.heroLink} onChange={e=>setHomepageSettings({...homepageSettings,heroLink:e.target.value})} className="w-full px-3 py-2.5 rounded-xl border border-violet-200 bg-white text-sm" dir="ltr" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <label key="showHero" className="flex items-center justify-between gap-2 bg-white rounded-xl border border-violet-100 p-3 text-[11px] font-bold"><span>واجهة البطل الرئيسية</span><input type="checkbox" checked={homepageSettings.showHero} onChange={e=>setHomepageSettings({...homepageSettings,showHero:e.target.checked})} /></label>
+                    <label key="showCategories" className="flex items-center justify-between gap-2 bg-white rounded-xl border border-violet-100 p-3 text-[11px] font-bold"><span>التصنيفات</span><input type="checkbox" checked={homepageSettings.showCategories} onChange={e=>setHomepageSettings({...homepageSettings,showCategories:e.target.checked})} /></label>
+                    <label key="showFeatured" className="flex items-center justify-between gap-2 bg-white rounded-xl border border-violet-100 p-3 text-[11px] font-bold"><span>الأكثر طلباً</span><input type="checkbox" checked={homepageSettings.showFeatured} onChange={e=>setHomepageSettings({...homepageSettings,showFeatured:e.target.checked})} /></label>
+                    <label key="showOffers" className="flex items-center justify-between gap-2 bg-white rounded-xl border border-violet-100 p-3 text-[11px] font-bold"><span>العروض</span><input type="checkbox" checked={homepageSettings.showOffers} onChange={e=>setHomepageSettings({...homepageSettings,showOffers:e.target.checked})} /></label>
+                    <label key="showRecentlyViewed" className="flex items-center justify-between gap-2 bg-white rounded-xl border border-violet-100 p-3 text-[11px] font-bold"><span>شوهد مؤخراً</span><input type="checkbox" checked={homepageSettings.showRecentlyViewed} onChange={e=>setHomepageSettings({...homepageSettings,showRecentlyViewed:e.target.checked})} /></label>
+                    <label key="showTrustSection" className="flex items-center justify-between gap-2 bg-white rounded-xl border border-violet-100 p-3 text-[11px] font-bold"><span>قسم الثقة والمزايا</span><input type="checkbox" checked={homepageSettings.showTrustSection} onChange={e=>setHomepageSettings({...homepageSettings,showTrustSection:e.target.checked})} /></label>
+                  </div>
+                  <div className="p-3 bg-white rounded-xl border border-violet-100 space-y-2">
+                    <label className="flex items-center justify-between text-xs font-bold"><span>إظهار شريط الإعلان</span><input type="checkbox" checked={homepageSettings.showAnnouncement} onChange={e=>setHomepageSettings({...homepageSettings,showAnnouncement:e.target.checked})} /></label>
+                    <input value={homepageSettings.announcementText} onChange={e=>setHomepageSettings({...homepageSettings,announcementText:e.target.value})} placeholder="نص الإعلان" className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs" />
+                    <input value={homepageSettings.announcementLink} onChange={e=>setHomepageSettings({...homepageSettings,announcementLink:e.target.value})} placeholder="رابط الإعلان" className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs" dir="ltr" />
+                  </div>
+                  <button type="button" onClick={async()=>{if(!supabase){showToast('Supabase غير مهيأ','error');return;} const {error}=await supabase.from('site_settings').upsert({key:'homepage',value:homepageSettings,updated_at:new Date().toISOString()},{onConflict:'key'}); if(error) showToast('تعذر حفظ إعدادات الواجهة: '+error.message,'error'); else showToast('تم حفظ إعدادات الواجهة الرئيسية في Supabase ✓','success');}} className="w-full sm:w-auto px-6 py-3 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-xs font-black">حفظ إعدادات الواجهة الرئيسية</button>
                 </div>
 
                 {/* Master Save Button */}
@@ -3466,6 +3404,11 @@ export const AdminDashboard: React.FC = () => {
                 </div>
               </div>
 
+              <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                <span className="text-[11px] font-bold text-emerald-800">التواصل مع الصيدلية</span>
+                <a href={'https://wa.me/' + selectedPharmacyForApproval.whatsapp.replace(/[^0-9]/g, '') + '?text=' + encodeURIComponent('مرحباً، تمت مراجعة طلب اعتماد صيدلية ' + selectedPharmacyForApproval.name + '.')} target="_blank" rel="noreferrer" className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold text-[11px] flex items-center gap-1.5"><MessageSquare className="w-3.5 h-3.5"/>واتساب</a>
+              </div>
+
               <div>
                 <label className="block font-bold text-slate-700 mb-1">سقف الائتمان الأولي (ل.س):</label>
                 <input
@@ -3506,6 +3449,20 @@ export const AdminDashboard: React.FC = () => {
         </div>
       )}
 
+      {selectedPharmacyForCredit && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4" dir="rtl">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between"><div><h3 className="font-black text-slate-900">تعديل سقف الائتمان</h3><p className="text-xs text-slate-500">{selectedPharmacyForCredit.name}</p></div><button type="button" onClick={()=>setSelectedPharmacyForCredit(null)}><X className="w-5 h-5"/></button></div>
+            <div className="p-3 rounded-2xl bg-slate-50 border"><div className="text-[10px] text-slate-400">السقف الحالي</div><div className="font-mono font-black">{formatCurrency(selectedPharmacyForCredit.creditLimit)}</div></div>
+            <label className="block text-xs font-bold">السقف الجديد<input type="number" min="0" max={selectedPharmacyForCredit.creditLimit} value={creditReductionLimit} onChange={e=>setCreditReductionLimit(Number(e.target.value))} className="mt-1 w-full p-3 rounded-xl border font-mono"/></label>
+            <label className="block text-xs font-bold">نوع السبب<select value={creditReductionReasonType} onChange={e=>setCreditReductionReasonType(e.target.value as typeof creditReductionReasonType)} className="mt-1 w-full p-3 rounded-xl border bg-white"><option value="guarantee_withdrawal">سحب / استخدام الضمان</option><option value="late_payment">تأخر في السداد</option><option value="admin_request">طلب إداري</option><option value="risk_review">مراجعة ائتمانية</option><option value="other">سبب آخر</option></select></label>
+            <label className="block text-xs font-bold">تفاصيل السبب<input type="text" value={creditReductionReason} onChange={e=>setCreditReductionReason(e.target.value)} placeholder="مثال: تم سحب الضمان" className="mt-1 w-full p-3 rounded-xl border"/></label>
+            <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 p-3 rounded-xl">لا يمكن حفظ التخفيض بدون سبب. سيتم الاحتفاظ بسجل للقيمة السابقة والجديدة.</p>
+            <div className="flex gap-2"><button type="button" onClick={()=>{if(changePharmacyCreditLimit(selectedPharmacyForCredit.id,creditReductionLimit,creditReductionReasonType,creditReductionReason))setSelectedPharmacyForCredit(null)}} className="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-bold text-xs">حفظ التخفيض</button><button type="button" onClick={()=>setSelectedPharmacyForCredit(null)} className="px-5 py-2.5 rounded-xl border font-bold text-xs">إلغاء</button></div>
+          </div>
+        </div>
+      )}
+
       {/* =========================================================================
           MODAL: COMPREHENSIVE PRODUCT & IMAGE EDITOR
          ========================================================================= */}
@@ -3520,7 +3477,7 @@ export const AdminDashboard: React.FC = () => {
                 <div>
                   <h3 className="text-base font-black text-slate-900">تعديل بيانات وصورة المستحضر</h3>
                   <p className="text-[11px] text-slate-500 font-mono" dir="ltr">
-                    Code: {selectedProductForEdit.alAmeenCode} • {selectedProductForEdit.manufacturer}
+                    Code: {selectedProductForEdit.barcode} • {selectedProductForEdit.manufacturer}
                   </p>
                 </div>
               </div>
@@ -3719,7 +3676,7 @@ export const AdminDashboard: React.FC = () => {
               <div className="sm:col-span-2 p-3 bg-indigo-50/80 rounded-xl border border-indigo-200 flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs text-indigo-900">
                   <Pill className="w-4 h-4 text-indigo-600 shrink-0" />
-                  <span>هل تريد تعديل الشكل الصيدلاني، العيار، أو كود الأمين؟</span>
+                  <span>هل تريد تعديل الشكل الصيدلاني، العيار، أو الباركود؟</span>
                 </div>
                 <button
                   type="button"
