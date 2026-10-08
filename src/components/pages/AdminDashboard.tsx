@@ -162,6 +162,21 @@ export const AdminDashboard: React.FC = () => {
   const [bannerImageFile, setBannerImageFile] = useState<File | null>(null);
   const [bannerCta, setBannerCta] = useState('استعرض الآن');
   const [bannerLink, setBannerLink] = useState('');
+  const [homepageSettings, setHomepageSettings] = useState({
+    heroTitle: 'منصة التوريد الدوائي والتجميلي للصيدليات',
+    heroSubtitle: 'نوفر للصيدليات المعتمدة تجربة أسرع وأسهل لطلب المنتجات الدوائية والتجميلية ومتابعة الطلبات.',
+    heroCta: 'تصفح الأدوية',
+    heroLink: '/products',
+    showHero: true,
+    showCategories: true,
+    showFeatured: true,
+    showOffers: true,
+    showRecentlyViewed: true,
+    showTrustSection: true,
+    showAnnouncement: false,
+    announcementText: '',
+    announcementLink: '/products',
+  });
 
   // Warehouse settings state initialized from dynamic warehouseConfig
   const [warehouseSettings, setWarehouseSettings] = useState({
@@ -181,6 +196,13 @@ export const AdminDashboard: React.FC = () => {
     announcementBanner: warehouseConfig.announcementBanner || '',
     showAnnouncement: warehouseConfig.showAnnouncement ?? false,
   });
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    void supabase.from('site_settings').select('value').eq('key','homepage').maybeSingle().then(({ data }) => {
+      if (data?.value) setHomepageSettings((prev) => ({ ...prev, ...(data.value as Partial<typeof prev>) }));
+    });
+  }, []);
 
   useEffect(() => {
     setWarehouseSettings({
@@ -2768,6 +2790,46 @@ export const AdminDashboard: React.FC = () => {
                     placeholder="مثال: تنبيه لجميع الصيدليات: مواعيد استلام طلبيات الجولة المسائية قبل الساعة 4 عصراً..."
                     className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-xs focus:outline-hidden focus:border-amber-600"
                   />
+                </div>
+
+                {/* Homepage Control Center */}
+                <div className="p-5 bg-violet-50/70 rounded-2xl border border-violet-200 space-y-4">
+                  <div>
+                    <h4 className="text-sm font-black text-violet-950">مركز التحكم بالواجهة الرئيسية</h4>
+                    <p className="text-[11px] text-violet-700 mt-1">كل هذه الإعدادات محفوظة في Supabase، ويمكن للإدارة تغيير محتوى الصفحة الرئيسية دون تعديل الكود.</p>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div className="md:col-span-2">
+                      <label className="block text-xs font-bold text-slate-700 mb-1">العنوان الرئيسي</label>
+                      <input value={homepageSettings.heroTitle} onChange={e=>setHomepageSettings({...homepageSettings,heroTitle:e.target.value})} className="w-full px-3 py-2.5 rounded-xl border border-violet-200 bg-white text-sm" />
+                    </div>
+                    <div className="md:col-span-2">
+                      <label className="block text-xs font-bold text-slate-700 mb-1">الوصف الرئيسي</label>
+                      <textarea value={homepageSettings.heroSubtitle} onChange={e=>setHomepageSettings({...homepageSettings,heroSubtitle:e.target.value})} rows={3} className="w-full px-3 py-2.5 rounded-xl border border-violet-200 bg-white text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">نص زر الواجهة</label>
+                      <input value={homepageSettings.heroCta} onChange={e=>setHomepageSettings({...homepageSettings,heroCta:e.target.value})} className="w-full px-3 py-2.5 rounded-xl border border-violet-200 bg-white text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">رابط زر الواجهة</label>
+                      <input value={homepageSettings.heroLink} onChange={e=>setHomepageSettings({...homepageSettings,heroLink:e.target.value})} className="w-full px-3 py-2.5 rounded-xl border border-violet-200 bg-white text-sm" dir="ltr" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <label key="showHero" className="flex items-center justify-between gap-2 bg-white rounded-xl border border-violet-100 p-3 text-[11px] font-bold"><span>واجهة البطل الرئيسية</span><input type="checkbox" checked={homepageSettings.showHero} onChange={e=>setHomepageSettings({...homepageSettings,showHero:e.target.checked})} /></label>
+                    <label key="showCategories" className="flex items-center justify-between gap-2 bg-white rounded-xl border border-violet-100 p-3 text-[11px] font-bold"><span>التصنيفات</span><input type="checkbox" checked={homepageSettings.showCategories} onChange={e=>setHomepageSettings({...homepageSettings,showCategories:e.target.checked})} /></label>
+                    <label key="showFeatured" className="flex items-center justify-between gap-2 bg-white rounded-xl border border-violet-100 p-3 text-[11px] font-bold"><span>الأكثر طلباً</span><input type="checkbox" checked={homepageSettings.showFeatured} onChange={e=>setHomepageSettings({...homepageSettings,showFeatured:e.target.checked})} /></label>
+                    <label key="showOffers" className="flex items-center justify-between gap-2 bg-white rounded-xl border border-violet-100 p-3 text-[11px] font-bold"><span>العروض</span><input type="checkbox" checked={homepageSettings.showOffers} onChange={e=>setHomepageSettings({...homepageSettings,showOffers:e.target.checked})} /></label>
+                    <label key="showRecentlyViewed" className="flex items-center justify-between gap-2 bg-white rounded-xl border border-violet-100 p-3 text-[11px] font-bold"><span>شوهد مؤخراً</span><input type="checkbox" checked={homepageSettings.showRecentlyViewed} onChange={e=>setHomepageSettings({...homepageSettings,showRecentlyViewed:e.target.checked})} /></label>
+                    <label key="showTrustSection" className="flex items-center justify-between gap-2 bg-white rounded-xl border border-violet-100 p-3 text-[11px] font-bold"><span>قسم الثقة والمزايا</span><input type="checkbox" checked={homepageSettings.showTrustSection} onChange={e=>setHomepageSettings({...homepageSettings,showTrustSection:e.target.checked})} /></label>
+                  </div>
+                  <div className="p-3 bg-white rounded-xl border border-violet-100 space-y-2">
+                    <label className="flex items-center justify-between text-xs font-bold"><span>إظهار شريط الإعلان</span><input type="checkbox" checked={homepageSettings.showAnnouncement} onChange={e=>setHomepageSettings({...homepageSettings,showAnnouncement:e.target.checked})} /></label>
+                    <input value={homepageSettings.announcementText} onChange={e=>setHomepageSettings({...homepageSettings,announcementText:e.target.value})} placeholder="نص الإعلان" className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs" />
+                    <input value={homepageSettings.announcementLink} onChange={e=>setHomepageSettings({...homepageSettings,announcementLink:e.target.value})} placeholder="رابط الإعلان" className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs" dir="ltr" />
+                  </div>
+                  <button type="button" onClick={async()=>{if(!supabase){showToast('Supabase غير مهيأ','error');return;} const {error}=await supabase.from('site_settings').upsert({key:'homepage',value:homepageSettings,updated_at:new Date().toISOString()},{onConflict:'key'}); if(error) showToast('تعذر حفظ إعدادات الواجهة: '+error.message,'error'); else showToast('تم حفظ إعدادات الواجهة الرئيسية في Supabase ✓','success');}} className="w-full sm:w-auto px-6 py-3 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-xs font-black">حفظ إعدادات الواجهة الرئيسية</button>
                 </div>
 
                 {/* Master Save Button */}
