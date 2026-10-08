@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ProductCard } from '../ProductCard';
-import { MOCK_CATEGORIES } from '../../data/mockData';
+import { CATALOG_CATEGORIES } from '../../data/catalogCategories';
 import { Search, Filter, SlidersHorizontal, AlertCircle, RotateCcw, Database, Sparkles, HeartPulse, Baby, Leaf } from 'lucide-react';
 
 export const ProductsPage: React.FC = () => {
@@ -140,7 +140,7 @@ export const ProductsPage: React.FC = () => {
           >
             كل الأقسام ({products.length})
           </button>
-          {MOCK_CATEGORIES.map((cat) => (
+          {CATALOG_CATEGORIES.map((cat) => (
             <button
               key={cat.id}
               type="button"
