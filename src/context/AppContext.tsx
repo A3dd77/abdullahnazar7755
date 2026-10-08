@@ -8,7 +8,6 @@ import {
   Invoice,
   UserRole,
   OrderStatus,
-  AlAmeenSyncStatus,
   InAppNotification,
   AccreditationRequirement,
   WarehouseConfig,
@@ -19,9 +18,9 @@ import {
   MOCK_ORDERS,
   MOCK_INVOICES,
   WAREHOUSE_CONFIG,
-  INITIAL_AL_AMEEN_SYNC,
   DEMO_CREDENTIALS,
 } from '../data/mockData';
+import { supabase } from '../lib/supabase';
 
 export type PageView =
   | 'home'
@@ -138,7 +137,6 @@ interface AppContextType {
   pharmacies: PharmacyAccount[];
   orders: Order[];
   invoices: Invoice[];
-  alAmeenSync: AlAmeenSyncStatus;
 
   // Actions
   submitOrder: (notes?: string) => Order | null;
@@ -150,7 +148,6 @@ interface AppContextType {
   modifyOrderItems: (orderId: string, updatedItems: OrderItem[], adminNote?: string) => void;
   updateOrderStatus: (orderId: string, newStatus: OrderStatus, note?: string) => void;
   togglePharmacyStatus: (pharmacyId: string) => void;
-  simulateAlAmeenSync: () => void;
   generateWhatsAppOrderMessage: () => { text: string; url: string; totalItems: number; totalQuantity: number };
   formatCurrency: (val: number) => string;
   updateProduct: (productId: string, updates: Partial<Product>) => void;
@@ -529,8 +526,139 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   // Invoices
   const [invoices] = useState<Invoice[]>(MOCK_INVOICES);
 
-  // Al-Ameen Sync status
-  const [alAmeenSync, setAlAmeenSync] = useState<AlAmeenSyncStatus>(INITIAL_AL_AMEEN_SYNC);
+
+  // Supabase is the production source of truth. Local state is only a UI cache/fallback.
+  useEffect(() => {
+    if (!supabase) return;
+    let alive = true;
+
+    const hydrate = async () => {
+      const { data: productRows } = await supabase
+        .from('products')
+        .select('*, inventory(available_qty,reserved_qty)')
+        .eq('active', true)
+        .order('name');
+
+      if (alive && productRows) {
+        setProducts(productRows.map((p: any) => ({
+          id: p.id,
+          name: p.name,
+          scientificName: p.scientific_name || '',
+          category: p.category || 'أدوية',
+          manufacturer: p.manufacturer || '',
+          form: p.form || '',
+          strength: p.strength || '',
+          packageSize: p.package_size || '',
+          price: Number(p.wholesale_price || 0),
+          publicPrice: p.public_price == null ? undefined : Number(p.public_price),
+          stock: Math.max(0, Number((p.inventory?.[0]?.available_qty || 0) - (p.inventory?.[0]?.reserved_qty || 0))),
+          unit: p.unit || 'علبة',
+          minOrderQuantity: Number(p.min_order_quantity || 1),
+          storage: '',
+          barcode: p.barcode || '',
+          description: p.description || '',
+          isFeatured: Boolean(p.featured),
+          tags: Array.isArray(p.tags) ? p.tags : [],
+          image: p.image_url || '',
+          hasOffer: false,
+        })));
+      }
+
+      const { data: sessionData } = await supabase.auth.getSession();
+      const user = sessionData.session?.user;
+      if (!user || !alive) return;
+
+      const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
+      if (profile?.role === 'admin') {
+        setUserRole('admin');
+        setCurrentPage('/admin');
+      } else if (profile?.role === 'pharmacy') {
+        setUserRole('pharmacy');
+        const { data: pharmacy } = await supabase
+          .from('pharmacies')
+          .select('*, credit_accounts(credit_limit,current_balance,status)')
+          .eq('profile_id', user.id)
+          .maybeSingle();
+        if (pharmacy && alive) {
+          const credit = pharmacy.credit_accounts?.[0];
+          const mapped = {
+            id: pharmacy.id,
+            name: pharmacy.name,
+            customerId: pharmacy.customer_code || pharmacy.id,
+            licenseNumber: pharmacy.license_number || '',
+            pharmacistName: pharmacy.pharmacist_name || '',
+            email: pharmacy.email || user.email || '',
+            phone: pharmacy.phone || '',
+            whatsapp: pharmacy.whatsapp || pharmacy.phone || '',
+            address: pharmacy.address || '',
+            city: pharmacy.city || '',
+            creditLimit: Number(credit?.credit_limit || 0),
+            currentBalance: Number(credit?.current_balance || 0),
+            status: pharmacy.status,
+            lastOrderDate: 'لم يطلب بعد',
+            salesRep: pharmacy.sales_rep || '',
+          };
+          setCurrentPharmacy(mapped);
+          setPharmacies([mapped]);
+          setCurrentPage(pharmacy.status === 'active' ? '/store' : pharmacy.status === 'pending' ? '/pending-approval' : '/suspended');
+        }
+      }
+
+      const { data: orderRows } = await supabase
+        .from('orders')
+        .select('*, order_items(*, products(name,scientific_name,manufacturer,unit)), pharmacies(name,pharmacist_name,customer_code,phone,address,city)')
+        .order('created_at', { ascending: false });
+
+      if (alive && orderRows) {
+        const mappedOrders = orderRows.map((o: any) => ({
+          id: o.order_number,
+          orderNumber: o.order_number,
+          pharmacyId: o.pharmacy_id,
+          pharmacyName: o.pharmacies?.name || '',
+          pharmacistName: o.pharmacies?.pharmacist_name || '',
+          customerId: o.pharmacies?.customer_code || '',
+          phone: o.pharmacies?.phone || '',
+          address: o.pharmacies?.address || '',
+          city: o.pharmacies?.city || '',
+          date: o.created_at,
+          items: (o.order_items || []).map((i: any) => ({
+            productId: i.product_id,
+            productName: i.products?.name || '',
+            scientificName: i.products?.scientific_name || '',
+            manufacturer: i.products?.manufacturer || '',
+            quantity: Number(i.approved_qty || i.requested_qty || 0),
+            originalQuantity: Number(i.requested_qty || 0),
+            unitPrice: Number(i.unit_price || 0),
+            unit: i.products?.unit || 'علبة',
+            bonusQuantity: Number(i.bonus_qty || 0),
+            subtotal: Number(i.subtotal || 0),
+          })),
+          subtotal: Number(o.subtotal || 0),
+          totalAmount: Number(o.total || 0),
+          discount: Number(o.discount || 0),
+          deliveryFee: Number(o.delivery_fee || 0),
+          status: ({pending:'قيد المراجعة',approved:'تم اعتماد الطلب',processing:'قيد التجهيز',ready:'جاهز للتسليم',out_for_delivery:'خرج للتوصيل',delivered:'تم التسليم',cancelled:'ملغى',rejected:'مرفوض'} as Record<string, OrderStatus>)[o.status] || 'قيد المراجعة',
+          paymentMethod: 'آجل على الحساب',
+          notes: '',
+        }));
+        setOrders(mappedOrders);
+      }
+    };
+
+    void hydrate();
+
+    const channel = supabase
+      .channel('newmax-live-data')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => void hydrate())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => void hydrate())
+      .subscribe();
+
+    return () => {
+      alive = false;
+      void supabase.removeChannel(channel);
+    };
+  }, []);
+
 
   // Cart
   const [cart, setCart] = useState<CartItem[]>(() => {
@@ -565,7 +693,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Helper formatting for Syrian Pounds
   const formatCurrency = (val: number): string => {
-    return `${val.toLocaleString('ar-SY')} ل.س`;
+    return `${val.toLocaleString('ar-IQ')} ل.س`;
   };
 
   // Cart Computations
@@ -904,7 +1032,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             status: 'active',
             password: assignedPassword.trim() || p.password || 'medlink123',
             creditLimit: initialCreditLimit,
-            accreditationNotes: `تم اعتماد الحساب من قبل إدارة المستودع بتاريخ ${new Date().toLocaleDateString('ar-SY')}`,
+            accreditationNotes: `تم اعتماد الحساب من قبل إدارة المستودع بتاريخ ${new Date().toLocaleDateString('ar-IQ')}`,
           };
         }
         return p;
@@ -958,7 +1086,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           return {
             ...p,
             status: 'suspended',
-            accreditationNotes: `تم رفض الطلب أو تعليقه بواسطة الإدارة بتاريخ ${new Date().toLocaleDateString('ar-SY')}`,
+            accreditationNotes: `تم رفض الطلب أو تعليقه بواسطة الإدارة بتاريخ ${new Date().toLocaleDateString('ar-IQ')}`,
           };
         }
         return p;
@@ -982,7 +1110,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const newAccount: PharmacyAccount = {
       id: newId,
       customerId: `CUST-${custNum}`,
-      alAmeenAccountId: `ACC-${custNum}`,
       name: data.pharmacyName,
       pharmacistName: data.pharmacistName,
       licenseNumber: data.licenseNumber,
@@ -1012,7 +1139,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     const orderNum = Math.floor(10483 + Math.random() * 900);
     const dateStr = new Date().toISOString().split('T')[0];
-    const timeStr = new Date().toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' });
+    const timeStr = new Date().toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
 
     let bonusTotalVal = 0;
     const orderItems: OrderItem[] = cart.map((item) => {
@@ -1042,7 +1169,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         subtotal: item.product.price * item.quantity,
         availabilityStatus: 'available',
         wasModified: false,
-        alAmeenCode: item.product.alAmeenCode,
       };
     });
 
@@ -1067,8 +1193,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       deliveryShift: 'جولة التوزيع الصباحية (9:00 ص - 1:00 ظ)',
       notes: notes || '',
       estimatedDelivery: 'خلال 24-48 ساعة عمل',
-      syncedToAlAmeen: false,
-      alAmeenSyncStatus: 'بانتظار الاعتماد والمزامنة',
       timeline: [
         { status: 'قيد المراجعة', title: 'تم إرسال الطلب بنجاح', timestamp: `${dateStr} ${timeStr}`, completed: true, current: true, actor: currentPharmacy.name, note: 'تم استلام الطلب إلكترونياً من الصيدلية وبانتظار تدقيق إدارة المستودع' },
         { status: 'تم اعتماد الطلب', title: 'مراجعة واعتماد المستودع', completed: false, current: false },
@@ -1081,7 +1205,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           id: `act-${Date.now()}-1`,
           timestamp: `${dateStr} ${timeStr}`,
           action: 'إنشاء الطلبية',
-          details: `تم إنشاء الطلب بنجاح بعدد ${orderItems.length} صنف ومجموع ${cartSubtotal.toLocaleString('ar-SY')} ل.س`,
+          details: `تم إنشاء الطلب بنجاح بعدد ${orderItems.length} صنف ومجموع ${cartSubtotal.toLocaleString('ar-IQ')} ل.س`,
           performedBy: currentPharmacy.name,
         }
       ],
@@ -1097,7 +1221,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       id: `notif-${Date.now()}`,
       orderId: newOrder.id,
       title: `طلبية جديدة: ${newOrder.id}`,
-      message: `أرسلت ${newOrder.pharmacyName} طلبية جديدة بقيمة ${newOrder.totalAmount.toLocaleString('ar-SY')} ل.س.`,
+      message: `أرسلت ${newOrder.pharmacyName} طلبية جديدة بقيمة ${newOrder.totalAmount.toLocaleString('ar-IQ')} ل.س.`,
       timestamp: `${dateStr} ${timeStr}`,
       read: false,
       type: 'new_order',
@@ -1133,7 +1257,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Approve Order Handler
   const approveOrder = (orderId: string, notes?: string) => {
-    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' });
+    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
     
     setOrders((prev) =>
       prev.map((o) => {
@@ -1236,7 +1360,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Reject Order Handler
   const rejectOrder = (orderId: string, reason: string, notes?: string) => {
-    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' });
+    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
 
     setOrders((prev) =>
       prev.map((o) => {
@@ -1281,7 +1405,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Modify Order Items Handler
   const modifyOrderItems = (orderId: string, updatedItems: OrderItem[], adminNote?: string) => {
-    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' });
+    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
     
     const newItemsTotal = updatedItems.reduce((sum, item) => sum + (item.unitPrice * item.quantity), 0);
     const newBonusTotal = updatedItems.reduce((sum, item) => sum + ((item.bonusQuantity || 0) * item.unitPrice), 0);
@@ -1294,7 +1418,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           id: `act-${Date.now()}`,
           timestamp,
           action: 'تعديل أصناف الطلبية',
-          details: adminNote ? `تم تعديل الأصناف/الكميات: ${adminNote}` : `تم تعديل الأصناف والكميات وفق المتوفر بالمستودع. الإجمالي الجديد: ${newItemsTotal.toLocaleString('ar-SY')} ل.س`,
+          details: adminNote ? `تم تعديل الأصناف/الكميات: ${adminNote}` : `تم تعديل الأصناف والكميات وفق المتوفر بالمستودع. الإجمالي الجديد: ${newItemsTotal.toLocaleString('ar-IQ')} ل.س`,
           performedBy: 'إدارة المستودع',
         };
 
@@ -1333,7 +1457,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Admin actions: Update status
   const updateOrderStatus = (orderId: string, newStatus: OrderStatus, note?: string) => {
-    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' });
+    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
 
     setOrders((prev) =>
       prev.map((o) => {
@@ -1384,7 +1508,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const samplePharm = pharmacies[Math.floor(Math.random() * pharmacies.length)] || MOCK_PHARMACIES[0];
     const orderNum = Math.floor(10485 + Math.random() * 500);
     const dateStr = new Date().toISOString().split('T')[0];
-    const timeStr = new Date().toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' });
+    const timeStr = new Date().toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
 
     const sampleOrder: Order = {
       id: `ORD-${orderNum}`,
@@ -1411,7 +1535,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           subtotal: 250000,
           availabilityStatus: 'available',
           wasModified: false,
-          alAmeenCode: 'UNI-0142',
         },
         {
           productId: 'prod-04',
@@ -1426,7 +1549,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           subtotal: 570000,
           availabilityStatus: 'available',
           wasModified: false,
-          alAmeenCode: 'ASIA-0891',
         },
       ],
       itemsTotal: 820000,
@@ -1439,8 +1561,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       deliveryShift: 'جولة التوزيع الصباحية',
       notes: 'يرجى توريد الطلبية في أقرب وقت مع سيارة التوزيع الأولى.',
       estimatedDelivery: 'اليوم خلال جولة الصباح',
-      syncedToAlAmeen: false,
-      alAmeenSyncStatus: 'بانتظار الاعتماد والمزامنة',
       timeline: [
         { status: 'قيد المراجعة', title: 'تم إرسال الطلب بنجاح', timestamp: `${dateStr} ${timeStr}`, completed: true, current: true, actor: samplePharm.name },
         { status: 'تم اعتماد الطلب', title: 'مراجعة واعتماد المستودع', completed: false, current: false },
@@ -1465,7 +1585,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       id: `notif-${Date.now()}`,
       orderId: sampleOrder.id,
       title: `طلب فوري جديد (${sampleOrder.id})`,
-      message: `قدمت ${sampleOrder.pharmacyName} طلباً جديداً بقيمة ${sampleOrder.totalAmount.toLocaleString('ar-SY')} ل.س بانتظار الاعتماد.`,
+      message: `قدمت ${sampleOrder.pharmacyName} طلباً جديداً بقيمة ${sampleOrder.totalAmount.toLocaleString('ar-IQ')} ل.س بانتظار الاعتماد.`,
       timestamp: `${dateStr} ${timeStr}`,
       read: false,
       type: 'new_order',
@@ -1488,7 +1608,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const simulateAlAmeenSync = () => {
     setAlAmeenSync((prev) => ({
       ...prev,
-      lastSyncTimestamp: new Date().toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' }),
+      lastSyncTimestamp: new Date().toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' }),
       ordersPendingSync: 0,
     }));
     showToast('تمت محاكاة مزامنة قواعد بيانات الأمين 10 بنجاح ✓', 'success');
@@ -1573,7 +1693,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     lines.push('طلبية مستودع دوائية جديدة - NEWMAX');
     lines.push('----------------------------------------');
     lines.push(`الصيدلية: ${targetPharmacy.name}`);
-    lines.push(`رقم العميل (الأمين): ${targetPharmacy.customerId}`);
     lines.push(`الصيدلي المسؤول: ${targetPharmacy.pharmacistName}`);
     lines.push(`العنوان: ${targetPharmacy.address}`);
     lines.push('----------------------------------------');
@@ -1586,17 +1705,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       lines.push(`${index + 1}. ${item.product.name}`);
       lines.push(`   المادة الفعالة: ${item.product.scientificName}`);
       lines.push(`   المعمل: ${item.product.manufacturer}`);
-      lines.push(`   كود الأمين: ${item.product.alAmeenCode}`);
       lines.push(`   الكمية: ${item.quantity} ${item.product.unit}`);
-      lines.push(`   السعر الإفرادي: ${item.product.price.toLocaleString('ar-SY')} ل.س`);
-      lines.push(`   المجموع: ${(item.product.price * item.quantity).toLocaleString('ar-SY')} ل.س`);
+      lines.push(`   السعر الإفرادي: ${item.product.price.toLocaleString('ar-IQ')} ل.س`);
+      lines.push(`   المجموع: ${(item.product.price * item.quantity).toLocaleString('ar-IQ')} ل.س`);
       lines.push('');
     });
 
     lines.push('----------------------------------------');
     lines.push(`عدد الأصناف: ${cart.length} أصناف`);
     lines.push(`إجمالي عدد العبوات: ${totalQty} عبوة`);
-    lines.push(`إجمالي قيمة الطلبية: ${cartSubtotal.toLocaleString('ar-SY')} ل.س`);
+    lines.push(`إجمالي قيمة الطلبية: ${cartSubtotal.toLocaleString('ar-IQ')} ل.س`);
     lines.push('----------------------------------------');
     lines.push('يرجى تأكيد الاستلام ومراجعة الفاتورة مع مندوب التوزيع.');
 
@@ -1668,7 +1786,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         pharmacies,
         orders,
         invoices,
-        alAmeenSync,
         submitOrder,
         reorderOrder,
         approveOrder,
@@ -1676,7 +1793,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         modifyOrderItems,
         updateOrderStatus,
         togglePharmacyStatus,
-        simulateAlAmeenSync,
         generateWhatsAppOrderMessage,
         formatCurrency,
         updateProduct,
