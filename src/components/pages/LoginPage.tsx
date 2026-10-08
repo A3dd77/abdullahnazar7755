@@ -10,6 +10,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { NewmaxLogo } from '../NewmaxLogo';
+import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 
 export const LoginPage: React.FC = () => {
   const { loginUnified, setCurrentPage, warehouseConfig } = useApp();
@@ -22,18 +23,25 @@ export const LoginPage: React.FC = () => {
   const [showForgotPasswordModal, setShowForgotPasswordModal] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
     setIsLoading(true);
-
-    setTimeout(() => {
-      const result = loginUnified(identifier, password);
-      setIsLoading(false);
-      if (!result.success) {
-        setErrorMsg(result.message || 'بيانات الدخول غير صحيحة. يرجى التحقق من الاسم وكلمة المرور.');
+    try {
+      if (isSupabaseConfigured && supabase) {
+        if (!identifier.includes('@')) {
+          setErrorMsg('في النسخة الإنتاجية استخدم البريد الإلكتروني المسجل في Supabase.');
+          return;
+        }
+        const { error } = await supabase.auth.signInWithPassword({ email: identifier.trim(), password });
+        if (error) setErrorMsg(error.message === 'Invalid login credentials' ? 'البريد الإلكتروني أو كلمة السر غير صحيحة.' : error.message);
+      } else {
+        const result = loginUnified(identifier, password);
+        if (!result.success) setErrorMsg(result.message || 'بيانات الدخول غير صحيحة.');
       }
-    }, 200);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
