@@ -1394,6 +1394,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   // WhatsApp Order Message Formatter
   const generateWhatsAppOrderMessage = () => {
     const targetPharmacy = currentPharmacy;
+    if (!targetPharmacy) return { text: '', url: '', totalItems: cart.length, totalQuantity: 0 };
     const lines: string[] = [];
 
     lines.push('السلام عليكم ورحمة الله،');
