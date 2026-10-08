@@ -12,14 +12,17 @@ import {
   AccreditationRequirement,
   WarehouseConfig,
 } from '../types';
-import {
-  MOCK_PRODUCTS,
-  MOCK_PHARMACIES,
-  MOCK_ORDERS,
-  MOCK_INVOICES,
-  WAREHOUSE_CONFIG,
-  DEMO_CREDENTIALS,
-} from '../data/mockData';
+const DEFAULT_WAREHOUSE_CONFIG: WarehouseConfig = {
+  name: 'NEWMAX',
+  subtitle: 'منصة التوريد الدوائي بالجملة',
+  licenseNumber: '',
+  phone: '',
+  whatsapp: '',
+  email: '',
+  address: '',
+  city: '',
+  workingHours: '',
+};
 import { supabase } from '../lib/supabase';
 
 export type PageView =
