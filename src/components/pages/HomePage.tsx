@@ -27,7 +27,7 @@ import {
   CreditCard,
   Phone,
 } from 'lucide-react';
-import { MOCK_CATEGORIES, WAREHOUSE_CONFIG } from '../../data/mockData';
+import { MOCK_CATEGORIES } from '../../data/mockData';
 import { ProductCard } from '../ProductCard';
 import { Category, Product } from '../../types';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
@@ -52,7 +52,7 @@ export const HomePage: React.FC = () => {
   const [bannerIndex, setBannerIndex] = useState(0);
   const [homepageSettings, setHomepageSettings] = useState({
     heroTitle: 'منصة التوريد الدوائي والتجميلي للصيدليات',
-    heroSubtitle: '{homepageSettings.heroSubtitle}',
+    heroSubtitle: 'نوفر للصيدليات المعتمدة تجربة أسرع وأسهل لطلب المنتجات الدوائية والتجميلية ومتابعة الطلبات.',
     heroCta: 'تصفح الأدوية',
     heroLink: '/products',
     showHero: true,
@@ -153,7 +153,7 @@ export const HomePage: React.FC = () => {
               <div className="pt-3 flex flex-wrap items-center gap-4">
                 <button
                   type="button"
-                  onClick={() => setCurrentPage('login')}
+                  onClick={() => setCurrentPage(homepageSettings.heroLink || 'login')
                   className="px-8 py-3.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-sm sm:text-base shadow-lg shadow-teal-500/25 transition-all flex items-center gap-2.5 cursor-pointer"
                 >
                   <Lock className="w-4 h-4 text-slate-950" />
