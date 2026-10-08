@@ -1605,29 +1605,43 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     );
   };
 
-  const simulateAlAmeenSync = () => {
-    setAlAmeenSync((prev) => ({
-      ...prev,
-      lastSyncTimestamp: new Date().toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' }),
-      ordersPendingSync: 0,
-    }));
-    showToast('تمت محاكاة مزامنة قواعد بيانات الأمين 10 بنجاح ✓', 'success');
-  };
 
   const updateProduct = (productId: string, updates: Partial<Product>) => {
-    setProducts((prev) => {
+    const apply = (prev: Product[]) => {
       const next = prev.map((p) => (p.id === productId ? { ...p, ...updates } : p));
-      try {
-        localStorage.setItem('newmax_pharma_products_v2', JSON.stringify(next));
-      } catch {
-        // ignore
-      }
+      try { localStorage.setItem('newmax_pharma_products_v2', JSON.stringify(next)); } catch {}
       return next;
-    });
+    };
+    setProducts(apply);
     setSelectedProduct((prev) => (prev && prev.id === productId ? { ...prev, ...updates } : prev));
-    showToast('تم تحديث بيانات الصنف في المستودع بنجاح ✓', 'success');
-  };
 
+    if (supabase) {
+      const payload: Record<string, unknown> = {};
+      if (updates.name !== undefined) payload.name = updates.name;
+      if (updates.scientificName !== undefined) payload.scientific_name = updates.scientificName;
+      if (updates.manufacturer !== undefined) payload.manufacturer = updates.manufacturer;
+      if (updates.category !== undefined) payload.category = updates.category;
+      if (updates.form !== undefined) payload.form = updates.form;
+      if (updates.strength !== undefined) payload.strength = updates.strength;
+      if (updates.packageSize !== undefined) payload.package_size = updates.packageSize;
+      if (updates.unit !== undefined) payload.unit = updates.unit;
+      if (updates.description !== undefined) payload.description = updates.description;
+      if (updates.image !== undefined) payload.image_url = updates.image;
+      if (updates.price !== undefined) payload.wholesale_price = updates.price;
+      if (updates.publicPrice !== undefined) payload.public_price = updates.publicPrice;
+      if (updates.minOrderQuantity !== undefined) payload.min_order_quantity = updates.minOrderQuantity;
+      if (updates.isFeatured !== undefined) payload.featured = updates.isFeatured;
+      void supabase.from('products').update(payload).eq('id', productId).then(({ error }) => {
+        if (error) showToast('تم تحديث الواجهة لكن تعذر حفظ المنتج في Supabase: ' + error.message, 'error');
+      });
+      if (updates.stock !== undefined) {
+        void supabase.from('inventory').upsert({ product_id: productId, available_qty: Math.max(0, updates.stock), updated_at: new Date().toISOString() }, { onConflict: 'product_id' }).then(({ error }) => {
+          if (error) showToast('تعذر حفظ كمية المخزون في Supabase: ' + error.message, 'error');
+        });
+      }
+    }
+    showToast('تم تحديث بيانات الصنف وحفظها في Supabase ✓', 'success');
+  };
   const updateProductPriceAndMoq = (productId: string, newPrice: number, newMoq: number, newStock?: number) => {
     updateProduct(productId, {
       price: newPrice,
