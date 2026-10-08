@@ -96,8 +96,8 @@ export const PharmacyProfilePage: React.FC = () => {
               <span className="font-bold text-slate-900 text-sm">{currentPharmacy.name}</span>
             </div>
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-              <span className="text-slate-400 block mb-1">رقم الحساب المالي المعتمد:</span>
-              <span className="font-mono font-bold text-teal-800 text-sm">{currentPharmacy.alAmeenAccountId}</span>
+              <span className="text-slate-400 block mb-1">رقم العميل المالي المعتمد:</span>
+              <span className="font-mono font-bold text-teal-800 text-sm">{currentPharmacy.customerId}</span>
             </div>
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
               <span className="text-slate-400 block mb-1">ترخيص نقابة الصيادلة:</span>
