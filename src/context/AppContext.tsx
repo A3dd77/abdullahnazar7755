@@ -973,6 +973,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const logout = () => {
+    if (supabase) void supabase.auth.signOut();
     setUserRole('visitor');
     setCurrentPharmacy(null);
     setCurrentPage('/');
@@ -1210,6 +1211,29 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         }
       ],
     };
+
+    if (supabase) {
+      void supabase.rpc('create_order', {
+        p_pharmacy_id: currentPharmacy.id,
+        p_subtotal: cartSubtotal,
+        p_discount: 0,
+        p_delivery_fee: 0,
+        p_payment_method: 'credit',
+        p_notes: notes || null,
+        p_items: orderItems.map((item) => ({
+          product_id: item.productId,
+          quantity: item.quantity,
+          bonus_qty: item.bonusQuantity || 0,
+        })),
+      }).then(({ error }) => {
+        if (error) {
+          setOrders((prev) => prev.filter((o) => o.id !== newOrder.id));
+          setConfirmedOrder(null);
+          setCurrentPage('/store/cart');
+          showToast('تعذر حفظ الطلب في Supabase: ' + error.message, 'error');
+        }
+      });
+    }
 
     setOrders((prev) => [newOrder, ...prev]);
     setConfirmedOrder(newOrder);
