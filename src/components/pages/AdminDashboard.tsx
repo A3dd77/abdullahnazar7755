@@ -2557,17 +2557,20 @@ export const AdminDashboard: React.FC = () => {
                             onChange={(e) => {
                               const file = e.target.files?.[0];
                               if (file) {
-                                const reader = new FileReader();
-                                reader.onload = () => {
-                                  const res = reader.result as string;
-                                  setWarehouseSettings({
-                                    ...warehouseSettings,
-                                    logoUrl: res,
-                                    logoType: 'custom',
+                                if (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) {
+                                  showToast('اختر صورة لا تتجاوز 5 ميغابايت', 'warning');
+                                  return;
+                                }
+                                if (supabase) {
+                                  const safeName = file.name.toLowerCase().replace(/[^a-z0-9.-]+/g, '-');
+                                  const path = 'branding/logo-' + Date.now() + '-' + safeName;
+                                  void supabase.storage.from('store-banners').upload(path, file, {upsert:false, contentType:file.type, cacheControl:'31536000'}).then(({error}) => {
+                                    if (error) { showToast('تعذر رفع الشعار إلى Supabase', 'error'); return; }
+                                    const {data} = supabase.storage.from('store-banners').getPublicUrl(path);
+                                    setWarehouseSettings({...warehouseSettings, logoUrl:data.publicUrl, logoType:'custom'});
+                                    showToast('تم رفع الشعار وحفظه في Supabase ✓', 'success');
                                   });
-                                  showToast('تم تحميل صورة الشعار وتطبيق المعاينة ✓', 'success');
-                                };
-                                reader.readAsDataURL(file);
+                                }
                               }
                             }}
                           />
