@@ -16,7 +16,6 @@ export interface Product {
   minOrderQuantity: number;
   storage: string; // شروط التخزين
   barcode: string;
-  alAmeenCode: string; // رمز الصنف في الأمين 10
   description: string;
   isFeatured?: boolean;
   tags?: ('popular' | 'new' | 'in_stock' | 'wholesale_deal')[];
@@ -39,7 +38,6 @@ export interface PharmacyAccount {
   id: string;
   name: string;
   customerId: string; // DEMO-10452
-  alAmeenAccountId: string; // ACC-4491
   licenseNumber: string;
   pharmacistName: string;
   email?: string;
@@ -121,7 +119,6 @@ export interface OrderItem {
   subtotal: number;
   availabilityStatus?: 'available' | 'unavailable' | 'partial';
   wasModified?: boolean;
-  alAmeenCode?: string;
 }
 
 export interface OrderTimelineStep {
@@ -173,9 +170,6 @@ export interface Order {
   modificationNote?: string;
   timeline?: OrderTimelineStep[];
   activityLog?: OrderActivityLogItem[];
-  syncedToAlAmeen?: boolean;
-  alAmeenSyncStatus?: string;
-  alAmeenVoucherNumber?: string;
   shortageDetails?: ShortageDetail[];
   shortageNotice?: string;
   shortageDecision?: 'accepted' | 'cancelled';
@@ -216,8 +210,6 @@ export interface Invoice {
   pharmacyId: string;
   pharmacyName: string;
   customerId?: string;
-  alAmeenVoucher?: string;
-  syncedFromAlAmeen: boolean;
 }
 
 export interface WarehouseConfig {
@@ -239,16 +231,6 @@ export interface WarehouseConfig {
   allowWhatsAppDirectOrder?: boolean;
   showAnnouncement?: boolean;
   announcementBanner?: string;
-}
-
-export interface AlAmeenSyncStatus {
-  connected: boolean;
-  statusText: string;
-  productsSynced: number;
-  pharmaciesSynced: number;
-  ordersPendingSync: number;
-  invoicesSynced: number;
-  lastSyncTimestamp: string;
 }
 
 export interface AccreditationRequirement {
