@@ -1393,7 +1393,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // WhatsApp Order Message Formatter
   const generateWhatsAppOrderMessage = () => {
-    const targetPharmacy = currentPharmacy || MOCK_PHARMACIES[0];
+    const targetPharmacy = currentPharmacy;
     const lines: string[] = [];
 
     lines.push('السلام عليكم ورحمة الله،');
