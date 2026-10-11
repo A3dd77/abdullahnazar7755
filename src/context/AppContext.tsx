@@ -898,7 +898,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     const orderNum = Math.floor(10483 + Math.random() * 900);
     const dateStr = new Date().toISOString().split('T')[0];
-    const timeStr = new Date().toLocaleTimeString('ar-SY, { hour: '2-digit', minute: '2-digit' });
+    const timeStr = new Date().toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' });
 
     let bonusTotalVal = 0;
     const orderItems: OrderItem[] = cart.map((item) => {
@@ -1039,7 +1039,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Approve Order Handler
   const approveOrder = (orderId: string, notes?: string) => {
-    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-SY, { hour: '2-digit', minute: '2-digit' });
+    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' });
     
     setOrders((prev) =>
       prev.map((o) => {
@@ -1142,7 +1142,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Reject Order Handler
   const rejectOrder = (orderId: string, reason: string, notes?: string) => {
-    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-SY, { hour: '2-digit', minute: '2-digit' });
+    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' });
 
     setOrders((prev) =>
       prev.map((o) => {
@@ -1187,7 +1187,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Modify Order Items Handler
   const modifyOrderItems = (orderId: string, updatedItems: OrderItem[], adminNote?: string) => {
-    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-SY, { hour: '2-digit', minute: '2-digit' });
+    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' });
     
     const newItemsTotal = updatedItems.reduce((sum, item) => sum + (item.unitPrice * item.quantity), 0);
     const newBonusTotal = updatedItems.reduce((sum, item) => sum + ((item.bonusQuantity || 0) * item.unitPrice), 0);
@@ -1239,7 +1239,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Admin actions: Update status
   const updateOrderStatus = (orderId: string, newStatus: OrderStatus, note?: string) => {
-    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-SY, { hour: '2-digit', minute: '2-digit' });
+    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' });
 
     setOrders((prev) =>
       prev.map((o) => {
