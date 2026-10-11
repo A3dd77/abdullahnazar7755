@@ -33,8 +33,35 @@ export const LoginPage: React.FC = () => {
           setErrorMsg('في النسخة الإنتاجية استخدم البريد الإلكتروني المسجل في Supabase.');
           return;
         }
-        const { error } = await supabase.auth.signInWithPassword({ email: identifier.trim(), password });
-        if (error) setErrorMsg(error.message === 'Invalid login credentials' ? 'البريد الإلكتروني أو كلمة السر غير صحيحة.' : error.message);
+        const { data, error } = await supabase.auth.signInWithPassword({ email: identifier.trim(), password });
+        if (error) {
+          setErrorMsg(error.message === 'Invalid login credentials' ? 'البريد الإلكتروني أو كلمة السر غير صحيحة.' : error.message);
+          return;
+        }
+
+        // Resolve the authenticated user's role from the database before routing.
+        const { data: profile, error: profileError } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('id', data.user.id)
+          .maybeSingle();
+
+        if (profileError) {
+          setErrorMsg('تم تسجيل الدخول، لكن تعذر التحقق من صلاحيات الحساب. يرجى مراجعة إعدادات profiles في Supabase.');
+          return;
+        }
+        if (!profile?.role) {
+          setErrorMsg('تم تسجيل الدخول، لكن لم يتم تعيين دور لهذا الحساب في النظام.');
+          return;
+        }
+
+        if (profile.role === 'admin') {
+          localStorage.setItem('medlink_pharma_role_v2', 'admin');
+          window.location.assign('/admin');
+          return;
+        }
+
+        setErrorMsg('تم تسجيل الدخول، لكن هذا الحساب ليس حساب إدارة المستودع.');
       } else {
         const result = loginUnified(identifier, password);
         if (!result.success) setErrorMsg(result.message || 'بيانات الدخول غير صحيحة.');
