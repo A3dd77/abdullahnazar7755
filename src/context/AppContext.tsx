@@ -791,7 +791,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             status: 'active',
             password: assignedPassword.trim() || p.password || 'medlink123',
             creditLimit: initialCreditLimit,
-            accreditationNotes: `تم اعتماد الحساب من قبل إدارة المستودع بتاريخ ${new Date().toLocaleDateString('ar-SY)}`,
+            accreditationNotes: `تم اعتماد الحساب من قبل إدارة المستودع بتاريخ ${new Date().toLocaleDateString('ar-SY')}`,
           };
         }
         return p;
