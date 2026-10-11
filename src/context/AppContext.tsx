@@ -845,7 +845,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           return {
             ...p,
             status: 'suspended',
-            accreditationNotes: `تم رفض الطلب أو تعليقه بواسطة الإدارة بتاريخ ${new Date().toLocaleDateString('ar-SY)}`,
+            accreditationNotes: `تم رفض الطلب أو تعليقه بواسطة الإدارة بتاريخ ${new Date().toLocaleDateString('ar-SY')}`,
           };
         }
         return p;
