@@ -190,7 +190,7 @@ export const OrdersPage: React.FC = () => {
                       <button onClick={(e)=>{e.stopPropagation(); resolveOrderShortage(order.id,'cancelled')}} className="px-3 py-2 bg-rose-600 text-white rounded-lg text-xs font-bold">إلغاء الطلبية</button>
                     </div>
                   </div>
-                )
+                )}
                 {/* Order Summary Row */}
                 <div
                   onClick={() => toggleExpand(order.id)}
