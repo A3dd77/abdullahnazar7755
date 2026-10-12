@@ -111,7 +111,8 @@ export const LoginPage: React.FC = () => {
       }
 
       localStorage.setItem('medlink_pharma_role_v2', 'admin');
-      window.location.replace('/admin');
+      // Reload the SPA root so AppProvider reads the saved admin role. Direct /admin navigation returns Vercel 404 because this app uses internal state routing.
+      window.location.replace('/');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'حدث خطأ غير متوقع. حاول مرة أخرى.');
     } finally {
