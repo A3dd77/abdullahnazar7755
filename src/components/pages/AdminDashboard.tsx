@@ -117,6 +117,7 @@ export const AdminDashboard: React.FC = () => {
   const [productSearch, setProductSearch] = useState('');
   const [isAddingProduct, setIsAddingProduct] = useState(false);
   const [isSavingNewProduct, setIsSavingNewProduct] = useState(false);
+  const [newProductImageFile, setNewProductImageFile] = useState<File | null>(null);
   const [newProduct, setNewProduct] = useState({ name: '', scientificName: '', manufacturer: '', category: 'أدوية', form: '', strength: '', packageSize: '', unit: 'علبة', barcode: '', imageUrl: '', description: '', price: '', publicPrice: '', minOrderQuantity: '1', stock: '0' });
   const [productCategoryFilter, setProductCategoryFilter] = useState('all');
   const [inventorySearch, setInventorySearch] = useState('');
@@ -299,6 +300,17 @@ export const AdminDashboard: React.FC = () => {
     }
     setIsSavingNewProduct(true);
     try {
+      let imageUrl = newProduct.imageUrl.trim() || null;
+      if (newProductImageFile) {
+        if (!newProductImageFile.type.startsWith('image/') || newProductImageFile.size > 5 * 1024 * 1024) {
+          throw new Error('اختر صورة صالحة لا يتجاوز حجمها 5 ميغابايت.');
+        }
+        const safeName = newProductImageFile.name.toLowerCase().replace(/[^a-z0-9.-]+/g, '-');
+        const imagePath = `products/${Date.now()}-${safeName}`;
+        const { error: uploadError } = await supabase.storage.from('product-images').upload(imagePath, newProductImageFile, { upsert: false, contentType: newProductImageFile.type, cacheControl: '31536000' });
+        if (uploadError) throw new Error('تعذر رفع صورة المنتج إلى التخزين: ' + uploadError.message);
+        imageUrl = supabase.storage.from('product-images').getPublicUrl(imagePath).data.publicUrl;
+      }
       const { data: inserted, error } = await supabase.from('products').insert({
         name,
         scientific_name: newProduct.scientificName.trim() || null,
@@ -309,7 +321,7 @@ export const AdminDashboard: React.FC = () => {
         package_size: newProduct.packageSize.trim() || null,
         unit: newProduct.unit.trim() || 'علبة',
         barcode: newProduct.barcode.trim() || null,
-        image_url: newProduct.imageUrl.trim() || null,
+        image_url: imageUrl,
         description: newProduct.description.trim() || null,
         wholesale_price: price,
         public_price: newProduct.publicPrice.trim() ? Number(newProduct.publicPrice) : null,
@@ -330,6 +342,7 @@ export const AdminDashboard: React.FC = () => {
       }
       showToast('تمت إضافة المنتج وحفظ بياناته ومخزونه في قاعدة البيانات بنجاح ✓', 'success');
       setNewProduct({ name: '', scientificName: '', manufacturer: '', category: 'أدوية', form: '', strength: '', packageSize: '', unit: 'علبة', barcode: '', imageUrl: '', description: '', price: '', publicPrice: '', minOrderQuantity: '1', stock: '0' });
+      setNewProductImageFile(null);
       setIsAddingProduct(false);
       window.location.reload();
     } catch (err) {
@@ -1363,7 +1376,8 @@ export const AdminDashboard: React.FC = () => {
                     <label className="text-xs font-bold text-slate-700">سعر الجمهور<input type="number" min="0" step="0.01" value={newProduct.publicPrice} onChange={e=>setNewProduct(p=>({...p,publicPrice:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="اختياري"/></label>
                     <label className="text-xs font-bold text-slate-700">الحد الأدنى للطلب *<input required type="number" min="1" step="1" value={newProduct.minOrderQuantity} onChange={e=>setNewProduct(p=>({...p,minOrderQuantity:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5"/></label>
                     <label className="text-xs font-bold text-slate-700">المخزون الأولي *<input required type="number" min="0" step="1" value={newProduct.stock} onChange={e=>setNewProduct(p=>({...p,stock:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5"/></label>
-                    <label className="text-xs font-bold text-slate-700 sm:col-span-2">رابط صورة المنتج<input type="url" value={newProduct.imageUrl} onChange={e=>setNewProduct(p=>({...p,imageUrl:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="https://..."/></label>
+                    <label className="text-xs font-bold text-slate-700">رفع صورة المنتج (اختياري، 5 ميغابايت كحد أقصى)<input type="file" accept="image/*" onChange={e=>setNewProductImageFile(e.target.files?.[0] || null)} className="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs"/></label>
+                    <label className="text-xs font-bold text-slate-700 sm:col-span-2">أو رابط صورة المنتج<input type="url" value={newProduct.imageUrl} onChange={e=>setNewProduct(p=>({...p,imageUrl:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="https://..."/></label>
                     <label className="text-xs font-bold text-slate-700 sm:col-span-2 lg:col-span-3">الوصف<input value={newProduct.description} onChange={e=>setNewProduct(p=>({...p,description:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="معلومات إضافية عن المنتج"/></label>
                   </div>
                   <div className="flex flex-wrap gap-2">
