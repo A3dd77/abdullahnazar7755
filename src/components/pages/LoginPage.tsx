@@ -25,47 +25,95 @@ export const LoginPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLoading) return;
     setErrorMsg('');
     setIsLoading(true);
-    try {
-      if (isSupabaseConfigured && supabase) {
-        if (!identifier.includes('@')) {
-          setErrorMsg('في النسخة الإنتاجية استخدم البريد الإلكتروني المسجل في Supabase.');
-          return;
-        }
-        const { data, error } = await supabase.auth.signInWithPassword({ email: identifier.trim(), password });
-        if (error) {
-          setErrorMsg(error.message === 'Invalid login credentials' ? 'البريد الإلكتروني أو كلمة السر غير صحيحة.' : error.message);
-          return;
-        }
 
-        // Resolve the authenticated user's role from the database before routing.
-        const { data: profile, error: profileError } = await supabase
-          .from('profiles')
-          .select('role')
-          .eq('id', data.user.id)
-          .maybeSingle();
-
-        if (profileError) {
-          setErrorMsg('تم تسجيل الدخول، لكن تعذر التحقق من صلاحيات الحساب. يرجى مراجعة إعدادات profiles في Supabase.');
-          return;
-        }
-        if (!profile?.role) {
-          setErrorMsg('تم تسجيل الدخول، لكن لم يتم تعيين دور لهذا الحساب في النظام.');
-          return;
-        }
-
-        if (profile.role === 'admin') {
-          localStorage.setItem('medlink_pharma_role_v2', 'admin');
-          window.location.assign('/admin');
-          return;
-        }
-
-        setErrorMsg('تم تسجيل الدخول، لكن هذا الحساب ليس حساب إدارة المستودع.');
-      } else {
-        const result = loginUnified(identifier, password);
-        if (!result.success) setErrorMsg(result.message || 'بيانات الدخول غير صحيحة.');
+    const withTimeout = async <T,>(promise: Promise<T>, label: string, ms = 12000): Promise<T> => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        return await Promise.race([
+          promise,
+          new Promise<T>((_, reject) => {
+            timer = setTimeout(() => reject(new Error(label)), ms);
+          }),
+        ]);
+      } finally {
+        if (timer) clearTimeout(timer);
       }
+    };
+
+    try {
+      if (!isSupabaseConfigured || !supabase) {
+        const result = loginUnified(identifier.trim(), password);
+        if (!result.success) setErrorMsg(result.message || 'بيانات الدخول غير صحيحة.');
+        return;
+      }
+
+      if (!identifier.includes('@')) {
+        setErrorMsg('استخدم البريد الإلكتروني المسجل في Supabase.');
+        return;
+      }
+
+      let userId: string | null = null;
+      try {
+        const { data, error } = await withTimeout(
+          supabase.auth.signInWithPassword({ email: identifier.trim(), password }),
+          'انتهت مهلة الاتصال بخدمة تسجيل الدخول. تحقق من الاتصال ثم حاول مجدداً.'
+        );
+        if (error) {
+          setErrorMsg(error.message === 'Invalid login credentials'
+            ? 'البريد الإلكتروني أو كلمة السر غير صحيحة.'
+            : `تعذر تسجيل الدخول: ${error.message}`);
+          return;
+        }
+        userId = data.user?.id ?? null;
+      } catch (authError) {
+        // Some browser extensions/network interceptors can leave signIn pending after
+        // Supabase has already persisted a valid session. Check for that before failing.
+        try {
+          const { data: sessionData } = await withTimeout(
+            supabase.auth.getSession(),
+            'تعذر التحقق من جلسة الدخول.',
+            5000
+          );
+          userId = sessionData.session?.user?.id ?? null;
+        } catch {
+          // Keep the original actionable error below.
+        }
+        if (!userId) {
+          setErrorMsg(authError instanceof Error ? authError.message : 'حدث خطأ غير متوقع أثناء تسجيل الدخول.');
+          return;
+        }
+      }
+
+      if (!userId) {
+        setErrorMsg('لم تُنشأ جلسة دخول صالحة. تحقق من البريد وكلمة المرور وحالة تأكيد البريد في Supabase.');
+        return;
+      }
+
+      const { data: profile, error: profileError } = await withTimeout(
+        supabase.from('profiles').select('role').eq('id', userId).maybeSingle(),
+        'تم تسجيل الدخول لكن انتهت مهلة التحقق من صلاحيات الحساب. تحقق من سياسات RLS لجدول profiles.'
+      );
+
+      if (profileError) {
+        setErrorMsg(`تم تسجيل الدخول لكن تعذر قراءة صلاحيات الحساب: ${profileError.message}`);
+        return;
+      }
+      if (!profile?.role) {
+        setErrorMsg('تم تسجيل الدخول لكن لا يوجد دور مرتبط بهذا الحساب في profiles.');
+        return;
+      }
+      if (profile.role !== 'admin') {
+        setErrorMsg('تم تسجيل الدخول، لكن الحساب ليس مدير المستودع. راجع دور الحساب في profiles.');
+        return;
+      }
+
+      localStorage.setItem('medlink_pharma_role_v2', 'admin');
+      window.location.replace('/admin');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'حدث خطأ غير متوقع. حاول مرة أخرى.');
     } finally {
       setIsLoading(false);
     }
