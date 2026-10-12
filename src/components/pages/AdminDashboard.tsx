@@ -115,6 +115,9 @@ export const AdminDashboard: React.FC = () => {
   const [pharmacySubTab, setPharmacySubTab] = useState<'all' | 'pending' | 'active'>('all');
   const [pharmacySearch, setPharmacySearch] = useState('');
   const [productSearch, setProductSearch] = useState('');
+  const [isAddingProduct, setIsAddingProduct] = useState(false);
+  const [isSavingNewProduct, setIsSavingNewProduct] = useState(false);
+  const [newProduct, setNewProduct] = useState({ name: '', scientificName: '', manufacturer: '', category: 'أدوية', form: '', strength: '', packageSize: '', unit: 'علبة', barcode: '', imageUrl: '', description: '', price: '', publicPrice: '', minOrderQuantity: '1', stock: '0' });
   const [productCategoryFilter, setProductCategoryFilter] = useState('all');
   const [inventorySearch, setInventorySearch] = useState('');
   const [inventoryCategoryFilter, setInventoryCategoryFilter] = useState('all');
@@ -280,6 +283,61 @@ export const AdminDashboard: React.FC = () => {
 
   const handleSavePriceMoq = () => {
     handleSaveProductEdit();
+  };
+
+  const handleCreateProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSavingNewProduct) return;
+    if (!supabase || !isSupabaseConfigured) { showToast('الاتصال بقاعدة البيانات غير متاح حالياً. لم يتم حفظ المنتج.', 'error'); return; }
+    const name = newProduct.name.trim();
+    const price = Number(newProduct.price);
+    const stock = Number(newProduct.stock);
+    const moq = Number(newProduct.minOrderQuantity);
+    if (!name) { showToast('اسم المنتج مطلوب.', 'warning'); return; }
+    if (!Number.isFinite(price) || price < 0 || !Number.isFinite(stock) || stock < 0 || !Number.isFinite(moq) || moq < 1) {
+      showToast('تحقق من السعر والمخزون والحد الأدنى للطلب.', 'warning'); return;
+    }
+    setIsSavingNewProduct(true);
+    try {
+      const { data: inserted, error } = await supabase.from('products').insert({
+        name,
+        scientific_name: newProduct.scientificName.trim() || null,
+        manufacturer: newProduct.manufacturer.trim() || null,
+        category: newProduct.category.trim() || 'أدوية',
+        form: newProduct.form.trim() || null,
+        strength: newProduct.strength.trim() || null,
+        package_size: newProduct.packageSize.trim() || null,
+        unit: newProduct.unit.trim() || 'علبة',
+        barcode: newProduct.barcode.trim() || null,
+        image_url: newProduct.imageUrl.trim() || null,
+        description: newProduct.description.trim() || null,
+        wholesale_price: price,
+        public_price: newProduct.publicPrice.trim() ? Number(newProduct.publicPrice) : null,
+        min_order_quantity: moq,
+        active: true,
+        featured: false,
+      }).select('id').single();
+      if (error) throw error;
+      const { error: inventoryError } = await supabase.from('inventory').insert({
+        product_id: inserted.id,
+        available_qty: stock,
+        reserved_qty: 0,
+        reorder_level: Math.max(1, Math.ceil(stock * 0.1)),
+      });
+      if (inventoryError) {
+        await supabase.from('products').delete().eq('id', inserted.id);
+        throw new Error('تم رفض حفظ المخزون؛ لم يكتمل إنشاء المنتج. ' + inventoryError.message);
+      }
+      showToast('تمت إضافة المنتج وحفظ بياناته ومخزونه في قاعدة البيانات بنجاح ✓', 'success');
+      setNewProduct({ name: '', scientificName: '', manufacturer: '', category: 'أدوية', form: '', strength: '', packageSize: '', unit: 'علبة', barcode: '', imageUrl: '', description: '', price: '', publicPrice: '', minOrderQuantity: '1', stock: '0' });
+      setIsAddingProduct(false);
+      window.location.reload();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'حدث خطأ غير معروف';
+      showToast('تعذرت إضافة المنتج إلى قاعدة البيانات: ' + message, 'error');
+    } finally {
+      setIsSavingNewProduct(false);
+    }
   };
 
   const handleImageFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1257,6 +1315,9 @@ export const AdminDashboard: React.FC = () => {
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" onClick={() => setIsAddingProduct(v => !v)} className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-black shadow-sm">
+                    <Plus className="w-4 h-4" /> إضافة منتج جديد
+                  </button>
                   <div className="relative w-full sm:w-64">
                     <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
                     <input
@@ -1281,6 +1342,36 @@ export const AdminDashboard: React.FC = () => {
                   </select>
                 </div>
               </div>
+
+              {isAddingProduct && (
+                <form onSubmit={handleCreateProduct} className="rounded-2xl border border-teal-200 bg-teal-50/40 p-4 sm:p-5 space-y-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div><h3 className="font-black text-slate-900">إضافة منتج إلى كتالوج المستودع</h3><p className="text-xs text-slate-500 mt-1">سيُحفظ المنتج في Supabase ويظهر للصيدليات بعد نجاح الحفظ.</p></div>
+                    <button type="button" onClick={() => setIsAddingProduct(false)} className="p-2 rounded-lg hover:bg-white text-slate-500" aria-label="إغلاق"><X className="w-4 h-4"/></button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <label className="text-xs font-bold text-slate-700">اسم المنتج *<input required value={newProduct.name} onChange={e=>setNewProduct(p=>({...p,name:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="الاسم التجاري"/></label>
+                    <label className="text-xs font-bold text-slate-700">المادة الفعالة<input value={newProduct.scientificName} onChange={e=>setNewProduct(p=>({...p,scientificName:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="الاسم العلمي"/></label>
+                    <label className="text-xs font-bold text-slate-700">الشركة المصنعة<input value={newProduct.manufacturer} onChange={e=>setNewProduct(p=>({...p,manufacturer:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="اسم الشركة"/></label>
+                    <label className="text-xs font-bold text-slate-700">التصنيف<input value={newProduct.category} onChange={e=>setNewProduct(p=>({...p,category:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="أدوية"/></label>
+                    <label className="text-xs font-bold text-slate-700">الشكل الصيدلاني<input value={newProduct.form} onChange={e=>setNewProduct(p=>({...p,form:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="أقراص / شراب / كريم"/></label>
+                    <label className="text-xs font-bold text-slate-700">العيار<input value={newProduct.strength} onChange={e=>setNewProduct(p=>({...p,strength:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="500 mg"/></label>
+                    <label className="text-xs font-bold text-slate-700">حجم العبوة<input value={newProduct.packageSize} onChange={e=>setNewProduct(p=>({...p,packageSize:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="20 قرصاً"/></label>
+                    <label className="text-xs font-bold text-slate-700">وحدة البيع<input value={newProduct.unit} onChange={e=>setNewProduct(p=>({...p,unit:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="علبة"/></label>
+                    <label className="text-xs font-bold text-slate-700">الباركود / رمز الصنف<input value={newProduct.barcode} onChange={e=>setNewProduct(p=>({...p,barcode:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="اختياري"/></label>
+                    <label className="text-xs font-bold text-slate-700">سعر الجملة *<input required type="number" min="0" step="0.01" value={newProduct.price} onChange={e=>setNewProduct(p=>({...p,price:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="0.00"/></label>
+                    <label className="text-xs font-bold text-slate-700">سعر الجمهور<input type="number" min="0" step="0.01" value={newProduct.publicPrice} onChange={e=>setNewProduct(p=>({...p,publicPrice:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="اختياري"/></label>
+                    <label className="text-xs font-bold text-slate-700">الحد الأدنى للطلب *<input required type="number" min="1" step="1" value={newProduct.minOrderQuantity} onChange={e=>setNewProduct(p=>({...p,minOrderQuantity:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5"/></label>
+                    <label className="text-xs font-bold text-slate-700">المخزون الأولي *<input required type="number" min="0" step="1" value={newProduct.stock} onChange={e=>setNewProduct(p=>({...p,stock:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5"/></label>
+                    <label className="text-xs font-bold text-slate-700 sm:col-span-2">رابط صورة المنتج<input type="url" value={newProduct.imageUrl} onChange={e=>setNewProduct(p=>({...p,imageUrl:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="https://..."/></label>
+                    <label className="text-xs font-bold text-slate-700 sm:col-span-2 lg:col-span-3">الوصف<input value={newProduct.description} onChange={e=>setNewProduct(p=>({...p,description:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="معلومات إضافية عن المنتج"/></label>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button disabled={isSavingNewProduct} type="submit" className="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-60 text-white text-xs font-black">{isSavingNewProduct ? 'جارٍ الحفظ...' : 'حفظ المنتج في قاعدة البيانات'}</button>
+                    <button type="button" disabled={isSavingNewProduct} onClick={()=>setIsAddingProduct(false)} className="px-5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-bold">إلغاء</button>
+                  </div>
+                </form>
+              )}
 
               {/* Product metrics cards */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
