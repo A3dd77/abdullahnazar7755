@@ -6,6 +6,7 @@ export interface Product {
   scientificName: string;
   category: string;
   manufacturer: string;
+  brand?: string; // العلامة التجارية المعروضة للصيدليات
   form: string; // أقراص، كبسولات، شراب، أمبول، محلول، مرهم
   strength: string; // 500 ملغ، 1 غرام، إلخ
   packageSize: string; // علبة 20 قرص، زجاجة 100 مل، إلخ
