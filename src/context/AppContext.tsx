@@ -495,6 +495,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           category: p.category || 'أدوية',
           manufacturer: p.manufacturer || '',
           brand: p.brand || p.manufacturer || '',
+          brandImage: p.brand_image_url || '',
           form: p.form || '',
           strength: p.strength || '',
           packageSize: p.package_size || '',
@@ -1315,6 +1316,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       if (updates.scientificName !== undefined) payload.scientific_name = updates.scientificName;
       if (updates.manufacturer !== undefined) payload.manufacturer = updates.manufacturer;
       if (updates.brand !== undefined) payload.brand = updates.brand;
+      if (updates.brandImage !== undefined) payload.brand_image_url = updates.brandImage;
       if (updates.category !== undefined) payload.category = updates.category;
       if (updates.form !== undefined) payload.form = updates.form;
       if (updates.strength !== undefined) payload.strength = updates.strength;
