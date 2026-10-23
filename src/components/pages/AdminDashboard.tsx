@@ -1410,7 +1410,6 @@ export const AdminDashboard: React.FC = () => {
                     <label className="text-xs font-bold text-slate-700">شعار العلامة التجارية (اختياري، 5 ميغابايت كحد أقصى)
                       <input type="file" accept="image/*" onChange={e=>setNewBrandImageFile(e.target.files?.[0] || null)} className="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs"/>
                       {newBrandImageFile && <span className="mt-1 block text-[11px] text-teal-700">تم اختيار: {newBrandImageFile.name}</span>}
-                      {newBrandImageFile && <img src={URL.createObjectURL(newBrandImageFile)} alt="معاينة شعار العلامة التجارية" className="mt-2 h-14 max-w-32 rounded-lg border border-slate-200 bg-white object-contain p-1"/>}
                     </label>
                     <label className="text-xs font-bold text-slate-700">التصنيف<input value={newProduct.category} onChange={e=>setNewProduct(p=>({...p,category:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="أدوية"/></label>
                     <label className="text-xs font-bold text-slate-700">الشكل الصيدلاني<input value={newProduct.form} onChange={e=>setNewProduct(p=>({...p,form:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="أقراص / شراب / كريم"/></label>
