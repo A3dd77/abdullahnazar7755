@@ -5,7 +5,7 @@ import { CATALOG_CATEGORIES } from '../../data/catalogCategories';
 import { Search, Filter, SlidersHorizontal, AlertCircle, RotateCcw, Database, Sparkles, HeartPulse, Baby, Leaf, GitCompareArrows, X } from 'lucide-react';
 
 export const ProductsPage: React.FC = () => {
-  const { products, userRole } = useApp();
+  const { products, userRole, formatCurrency } = useApp();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
