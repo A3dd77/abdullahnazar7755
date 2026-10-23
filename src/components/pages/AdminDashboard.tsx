@@ -118,6 +118,7 @@ export const AdminDashboard: React.FC = () => {
   const [isAddingProduct, setIsAddingProduct] = useState(false);
   const [isSavingNewProduct, setIsSavingNewProduct] = useState(false);
   const [newProductImageFile, setNewProductImageFile] = useState<File | null>(null);
+  const [newBrandImageFile, setNewBrandImageFile] = useState<File | null>(null);
   const [newProduct, setNewProduct] = useState({ name: '', scientificName: '', manufacturer: '', brand: '', category: 'أدوية', form: '', strength: '', packageSize: '', unit: 'علبة', barcode: '', imageUrl: '', description: '', price: '', publicPrice: '', minOrderQuantity: '1', stock: '0' });
   const [productCategoryFilter, setProductCategoryFilter] = useState('all');
   const [inventorySearch, setInventorySearch] = useState('');
@@ -329,11 +330,23 @@ export const AdminDashboard: React.FC = () => {
         if (uploadError) throw new Error('تعذر رفع صورة المنتج إلى التخزين: ' + uploadError.message);
         imageUrl = supabase.storage.from('product-images').getPublicUrl(imagePath).data.publicUrl;
       }
+      let brandImageUrl: string | null = null;
+      if (newBrandImageFile) {
+        if (!newBrandImageFile.type.startsWith('image/') || newBrandImageFile.size > 5 * 1024 * 1024) {
+          throw new Error('اختر شعاراً صالحاً لا يتجاوز حجمه 5 ميغابايت.');
+        }
+        const safeBrandName = newBrandImageFile.name.toLowerCase().replace(/[^a-z0-9.-]+/g, '-');
+        const brandImagePath = `brands/${Date.now()}-${safeBrandName}`;
+        const { error: brandUploadError } = await supabase.storage.from('product-images').upload(brandImagePath, newBrandImageFile, { upsert: false, contentType: newBrandImageFile.type, cacheControl: '31536000' });
+        if (brandUploadError) throw new Error('تعذر رفع شعار العلامة التجارية: ' + brandUploadError.message);
+        brandImageUrl = supabase.storage.from('product-images').getPublicUrl(brandImagePath).data.publicUrl;
+      }
       const { data: inserted, error } = await supabase.from('products').insert({
         name,
         scientific_name: newProduct.scientificName.trim() || null,
         manufacturer: newProduct.manufacturer.trim() || null,
         brand: newProduct.brand.trim() || null,
+        brand_image_url: brandImageUrl,
         category: newProduct.category.trim() || 'أدوية',
         form: newProduct.form.trim() || null,
         strength: newProduct.strength.trim() || null,
@@ -362,6 +375,7 @@ export const AdminDashboard: React.FC = () => {
       showToast('تمت إضافة المنتج وحفظ بياناته ومخزونه في قاعدة البيانات بنجاح ✓', 'success');
       setNewProduct({ name: '', scientificName: '', manufacturer: '', brand: '', category: 'أدوية', form: '', strength: '', packageSize: '', unit: 'علبة', barcode: '', imageUrl: '', description: '', price: '', publicPrice: '', minOrderQuantity: '1', stock: '0' });
       setNewProductImageFile(null);
+      setNewBrandImageFile(null);
       setIsAddingProduct(false);
       window.location.reload();
     } catch (err) {
@@ -1393,6 +1407,11 @@ export const AdminDashboard: React.FC = () => {
                     <label className="text-xs font-bold text-slate-700">المادة الفعالة<input value={newProduct.scientificName} onChange={e=>setNewProduct(p=>({...p,scientificName:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="الاسم العلمي"/></label>
                     <label className="text-xs font-bold text-slate-700">الشركة المصنعة<input value={newProduct.manufacturer} onChange={e=>setNewProduct(p=>({...p,manufacturer:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="اسم الشركة"/></label>
                     <label className="text-xs font-bold text-slate-700">العلامة التجارية *<input required list="newmax-brand-options" value={newProduct.brand} onChange={e=>setNewProduct(p=>({...p,brand:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="اختر أو اكتب العلامة التجارية"/><datalist id="newmax-brand-options">{Array.from(new Set(products.map(p => (p.brand || p.manufacturer || '').trim()).filter(Boolean))).map(brand => <option key={brand} value={brand}/>)}</datalist></label>
+                    <label className="text-xs font-bold text-slate-700">شعار العلامة التجارية (اختياري، 5 ميغابايت كحد أقصى)
+                      <input type="file" accept="image/*" onChange={e=>setNewBrandImageFile(e.target.files?.[0] || null)} className="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs"/>
+                      {newBrandImageFile && <span className="mt-1 block text-[11px] text-teal-700">تم اختيار: {newBrandImageFile.name}</span>}
+                      {newBrandImageFile && <img src={URL.createObjectURL(newBrandImageFile)} alt="معاينة شعار العلامة التجارية" className="mt-2 h-14 max-w-32 rounded-lg border border-slate-200 bg-white object-contain p-1"/>}
+                    </label>
                     <label className="text-xs font-bold text-slate-700">التصنيف<input value={newProduct.category} onChange={e=>setNewProduct(p=>({...p,category:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="أدوية"/></label>
                     <label className="text-xs font-bold text-slate-700">الشكل الصيدلاني<input value={newProduct.form} onChange={e=>setNewProduct(p=>({...p,form:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="أقراص / شراب / كريم"/></label>
                     <label className="text-xs font-bold text-slate-700">العيار<input value={newProduct.strength} onChange={e=>setNewProduct(p=>({...p,strength:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="500 mg"/></label>
