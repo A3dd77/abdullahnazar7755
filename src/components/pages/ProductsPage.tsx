@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ProductCard } from '../ProductCard';
 import { CATALOG_CATEGORIES } from '../../data/catalogCategories';
-import { Search, Filter, SlidersHorizontal, AlertCircle, RotateCcw, Database, Sparkles, HeartPulse, Baby, Leaf } from 'lucide-react';
+import { Search, Filter, SlidersHorizontal, AlertCircle, RotateCcw, Database, Sparkles, HeartPulse, Baby, Leaf, GitCompareArrows, X } from 'lucide-react';
 
 export const ProductsPage: React.FC = () => {
   const { products, userRole } = useApp();
@@ -10,6 +10,8 @@ export const ProductsPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedManufacturer, setSelectedManufacturer] = useState<string>('all');
+  const [selectedBrand, setSelectedBrand] = useState<string>('all');
+  const [compareIds, setCompareIds] = useState<string[]>([]);
   const [availabilityFilter, setAvailabilityFilter] = useState<'all' | 'in_stock' | 'low_stock'>('all');
   const [sortBy, setSortBy] = useState<'default' | 'price_asc' | 'price_desc' | 'name'>('default');
 
@@ -20,6 +22,10 @@ export const ProductsPage: React.FC = () => {
     return Array.from(set);
   }, [products]);
 
+  // Distinct product brands for the pharmacy filter
+  const brands = useMemo(() => Array.from(new Set(products.map((p) => (p.brand || p.manufacturer || '').trim()).filter(Boolean))).sort((a,b) => a.localeCompare(b, 'ar')), [products]);
+  const compareProducts = useMemo(() => products.filter((p) => compareIds.includes(p.id)), [products, compareIds]);
+
   // Filtered & Sorted products
   const filteredProducts = useMemo(() => {
     return products
@@ -29,10 +35,11 @@ export const ProductsPage: React.FC = () => {
           const q = searchQuery.toLowerCase().trim();
           const matchName = product.name.toLowerCase().includes(q);
           const matchScientific = product.scientificName.toLowerCase().includes(q);
-          const matchManufacturer = product.manufacturer.toLowerCase().includes(q);
+          const matchManufacturer = (product.manufacturer || '').toLowerCase().includes(q);
+          const matchBrand = (product.brand || product.manufacturer || '').toLowerCase().includes(q);
           const matchBarcode = product.barcode.includes(q);
           const matchCode = product.barcode.toLowerCase().includes(q);
-          if (!matchName && !matchScientific && !matchManufacturer && !matchBarcode && !matchCode) {
+          if (!matchName && !matchScientific && !matchManufacturer && !matchBrand && !matchBarcode && !matchCode) {
             return false;
           }
         }
@@ -46,6 +53,9 @@ export const ProductsPage: React.FC = () => {
         if (selectedManufacturer !== 'all' && product.manufacturer !== selectedManufacturer) {
           return false;
         }
+
+        // Brand: show only products from the selected brand
+        if (selectedBrand !== 'all' && (product.brand || product.manufacturer || '') !== selectedBrand) return false;
 
         // Availability
         if (availabilityFilter === 'in_stock' && product.stock <= 150) {
@@ -63,12 +73,14 @@ export const ProductsPage: React.FC = () => {
         if (sortBy === 'name') return a.name.localeCompare(b.name, 'ar');
         return 0;
       });
-  }, [products, searchQuery, selectedCategory, selectedManufacturer, availabilityFilter, sortBy]);
+  }, [products, searchQuery, selectedCategory, selectedManufacturer, selectedBrand, availabilityFilter, sortBy]);
 
   const resetFilters = () => {
     setSearchQuery('');
     setSelectedCategory('all');
     setSelectedManufacturer('all');
+    setSelectedBrand('all');
+    setCompareIds([]);
     setAvailabilityFilter('all');
     setSortBy('default');
   };
@@ -167,7 +179,7 @@ export const ProductsPage: React.FC = () => {
         </div>
 
         {/* Secondary Select Dropdowns (Manufacturer, Availability, Sort) */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-slate-100 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-slate-100 text-xs">
           {/* Manufacturer Filter */}
           <div>
             <label className="block font-semibold text-slate-700 mb-1">المعمل / الشركة المصنعة:</label>
@@ -182,6 +194,15 @@ export const ProductsPage: React.FC = () => {
                   {m}
                 </option>
               ))}
+            </select>
+          </div>
+
+          {/* Brand Filter */}
+          <div>
+            <label className="block font-semibold text-slate-700 mb-1">العلامة التجارية:</label>
+            <select value={selectedBrand} onChange={(e) => setSelectedBrand(e.target.value)} className="w-full p-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 focus:border-teal-500">
+              <option value="all">جميع العلامات التجارية ({brands.length})</option>
+              {brands.map((brand) => <option key={brand} value={brand}>{brand}</option>)}
             </select>
           </div>
 
@@ -220,7 +241,7 @@ export const ProductsPage: React.FC = () => {
           <span>
             يتم عرض <strong className="text-slate-900">{filteredProducts.length}</strong> صنف صيدلاني
           </span>
-          {(searchQuery || selectedCategory !== 'all' || selectedManufacturer !== 'all' || availabilityFilter !== 'all' || sortBy !== 'default') && (
+          {(searchQuery || selectedCategory !== 'all' || selectedManufacturer !== 'all' || selectedBrand !== 'all' || availabilityFilter !== 'all' || sortBy !== 'default') && (
             <button
               type="button"
               onClick={resetFilters}
@@ -252,7 +273,12 @@ export const ProductsPage: React.FC = () => {
       {filteredProducts.length > 0 ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
           {filteredProducts.map((product) => (
-            <ProductCard key={product.id} product={product} variant="grid" />
+            <div key={product.id} className="space-y-2">
+              <ProductCard product={product} variant="grid" />
+              <button type="button" onClick={() => setCompareIds((prev) => prev.includes(product.id) ? prev.filter((id) => id !== product.id) : prev.length < 3 ? [...prev, product.id] : prev)} className={`w-full rounded-xl border px-3 py-2 text-xs font-bold flex items-center justify-center gap-2 transition-colors ${compareIds.includes(product.id) ? 'bg-teal-700 border-teal-700 text-white' : 'bg-white border-slate-200 text-slate-700 hover:border-teal-500'}`}>
+                <GitCompareArrows className="w-4 h-4" /> {compareIds.includes(product.id) ? 'إزالة من المقارنة' : 'إضافة للمقارنة'}
+              </button>
+            </div>
           ))}
         </div>
       ) : (
@@ -270,6 +296,33 @@ export const ProductsPage: React.FC = () => {
             عرض كافة المنتجات
           </button>
         </div>
+      )}
+
+      {compareProducts.length > 0 && (
+        <section className="bg-white rounded-2xl border border-teal-200 shadow-sm p-4 sm:p-6 space-y-4" aria-label="مقارنة المنتجات">
+          <div className="flex items-center justify-between gap-3">
+            <div><h2 className="text-lg font-black text-slate-900 flex items-center gap-2"><GitCompareArrows className="w-5 h-5 text-teal-700"/> مقارنة المنتجات</h2><p className="text-xs text-slate-500 mt-1">قارن حتى 3 منتجات من حيث العلامة التجارية والسعر والمخزون والعبوة.</p></div>
+            <button type="button" onClick={() => setCompareIds([])} className="text-xs font-bold text-slate-500 hover:text-rose-600 flex items-center gap-1"><X className="w-4 h-4"/> مسح المقارنة</button>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[560px] text-sm text-right">
+              <thead><tr className="bg-slate-50"><th className="p-3 rounded-r-lg">المعلومة</th>{compareProducts.map((p) => <th key={p.id} className="p-3">{p.name}</th>)}</tr></thead>
+              <tbody className="divide-y divide-slate-100">
+                {[
+                  {label:'العلامة التجارية', value:(p: typeof compareProducts[number]) => p.brand || p.manufacturer || '—'},
+                  {label:'الشركة المصنّعة', value:(p: typeof compareProducts[number]) => p.manufacturer || '—'},
+                  {label:'المادة الفعالة', value:(p: typeof compareProducts[number]) => p.scientificName || '—'},
+                  {label:'العيار', value:(p: typeof compareProducts[number]) => p.strength || '—'},
+                  {label:'الشكل الصيدلاني', value:(p: typeof compareProducts[number]) => p.form || '—'},
+                  {label:'حجم العبوة', value:(p: typeof compareProducts[number]) => p.packageSize || '—'},
+                  {label:'سعر الجملة', value:(p: typeof compareProducts[number]) => formatCurrency(p.price)},
+                  {label:'المخزون المتاح', value:(p: typeof compareProducts[number]) => String(p.stock)},
+                  {label:'الحد الأدنى للطلب', value:(p: typeof compareProducts[number]) => String(p.minOrderQuantity || 1)},
+                ].map((row) => <tr key={row.label}><th className="p-3 font-bold text-slate-600 bg-slate-50/70">{row.label}</th>{compareProducts.map((p) => <td key={p.id} className="p-3 text-slate-800">{row.value(p)}</td>)}</tr>)}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
     </div>
   );
