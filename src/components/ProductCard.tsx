@@ -104,7 +104,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'gr
       {/* Top Meta Bar */}
       <div className="p-2.5 sm:p-3 pb-1 flex items-center justify-between gap-1 z-10">
         <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/80 truncate max-w-[110px]">
-          {product.manufacturer}
+          {product.brand || product.manufacturer}
         </span>
 
         {isOutOfStock ? (
