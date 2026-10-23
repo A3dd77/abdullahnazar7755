@@ -103,7 +103,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'gr
     >
       {/* Top Meta Bar */}
       <div className="p-2.5 sm:p-3 pb-1 flex items-center justify-between gap-1 z-10">
-        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/80 truncate max-w-[110px]">
+        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/80 truncate max-w-[140px] inline-flex items-center gap-1.5">
+          {product.brandImage && <img src={product.brandImage} alt="" className="w-5 h-5 rounded bg-white object-contain" loading="lazy" />}
           {product.brand || product.manufacturer}
         </span>
 
