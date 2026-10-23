@@ -239,7 +239,7 @@ export const AdminDashboard: React.FC = () => {
   currentMonthStart.setHours(0, 0, 0, 0);
   const topSellingProducts = (() => {
     const totals = new Map<string, { productId: string; name: string; quantity: number; revenue: number }>();
-    orders.filter((o) => !['مرفوض', 'ملغى', 'ملغي'].includes(o.status) && new Date(o.date || o.createdAt || '').getTime() >= currentMonthStart.getTime())
+    orders.filter((o) => !['قيد المراجعة', 'بانتظار تعديل الصيدلية', 'مرفوض', 'ملغى', 'ملغي'].includes(o.status) && new Date(o.date || o.createdAt || '').getTime() >= currentMonthStart.getTime())
       .forEach((order) => order.items.forEach((item) => {
         const key = item.productId || item.productName;
         const current = totals.get(key) || { productId: key, name: item.productName, quantity: 0, revenue: 0 };
