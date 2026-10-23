@@ -153,7 +153,7 @@ export const HomePage: React.FC = () => {
               <div className="pt-3 flex flex-wrap items-center gap-4">
                 <button
                   type="button"
-                  onClick={() => setCurrentPage(homepageSettings.heroLink || 'login')
+                  onClick={() => setCurrentPage(homepageSettings.heroLink || 'login')}
                   className="px-8 py-3.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-sm sm:text-base shadow-lg shadow-teal-500/25 transition-all flex items-center gap-2.5 cursor-pointer"
                 >
                   <Lock className="w-4 h-4 text-slate-950" />
