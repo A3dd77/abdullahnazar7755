@@ -118,7 +118,7 @@ export const AdminDashboard: React.FC = () => {
   const [isAddingProduct, setIsAddingProduct] = useState(false);
   const [isSavingNewProduct, setIsSavingNewProduct] = useState(false);
   const [newProductImageFile, setNewProductImageFile] = useState<File | null>(null);
-  const [newProduct, setNewProduct] = useState({ name: '', scientificName: '', manufacturer: '', category: 'أدوية', form: '', strength: '', packageSize: '', unit: 'علبة', barcode: '', imageUrl: '', description: '', price: '', publicPrice: '', minOrderQuantity: '1', stock: '0' });
+  const [newProduct, setNewProduct] = useState({ name: '', scientificName: '', manufacturer: '', brand: '', category: 'أدوية', form: '', strength: '', packageSize: '', unit: 'علبة', barcode: '', imageUrl: '', description: '', price: '', publicPrice: '', minOrderQuantity: '1', stock: '0' });
   const [productCategoryFilter, setProductCategoryFilter] = useState('all');
   const [inventorySearch, setInventorySearch] = useState('');
   const [inventoryCategoryFilter, setInventoryCategoryFilter] = useState('all');
@@ -146,6 +146,7 @@ export const AdminDashboard: React.FC = () => {
   const [editName, setEditName] = useState<string>('');
   const [editScientificName, setEditScientificName] = useState<string>('');
   const [editManufacturer, setEditManufacturer] = useState<string>('');
+  const [editBrand, setEditBrand] = useState<string>('');
   const [editImage, setEditImage] = useState<string>('');
   const [editPrice, setEditPrice] = useState<number>(0);
   const [editPublicPrice, setEditPublicPrice] = useState<number>(0);
@@ -233,6 +234,21 @@ export const AdminDashboard: React.FC = () => {
   const totalOrders = orders.length;
   const pendingOrders = orders.filter((o) => o.status === 'قيد المراجعة').length;
   const totalSales = orders.reduce((sum, o) => sum + o.totalAmount, 0);
+  const currentMonthStart = new Date();
+  currentMonthStart.setDate(1);
+  currentMonthStart.setHours(0, 0, 0, 0);
+  const topSellingProducts = (() => {
+    const totals = new Map<string, { productId: string; name: string; quantity: number; revenue: number }>();
+    orders.filter((o) => !['مرفوض', 'ملغى', 'ملغي'].includes(o.status) && new Date(o.date || o.createdAt || '').getTime() >= currentMonthStart.getTime())
+      .forEach((order) => order.items.forEach((item) => {
+        const key = item.productId || item.productName;
+        const current = totals.get(key) || { productId: key, name: item.productName, quantity: 0, revenue: 0 };
+        current.quantity += Number(item.quantity || 0);
+        current.revenue += Number(item.subtotal || (item.quantity || 0) * (item.unitPrice || 0));
+        totals.set(key, current);
+      }));
+    return Array.from(totals.values()).sort((a, b) => b.quantity - a.quantity).slice(0, 5);
+  })();
   const pendingPharmacies = pharmacies.filter((p) => p.status === 'pending');
   const pendingPharmaciesCount = pendingPharmacies.length;
   const lowStockCount = products.filter((p) => p.stock > 0 && p.stock <= 50).length;
@@ -251,6 +267,7 @@ export const AdminDashboard: React.FC = () => {
     setEditName(prod.name);
     setEditScientificName(prod.scientificName || '');
     setEditManufacturer(prod.manufacturer || '');
+    setEditBrand(prod.brand || prod.manufacturer || '');
     setEditImage(prod.image || '');
     setEditPrice(prod.price);
     setEditPublicPrice(prod.publicPrice || Math.round((prod.price * 1.25) / 50) * 50);
@@ -270,6 +287,7 @@ export const AdminDashboard: React.FC = () => {
       name: editName.trim() || selectedProductForEdit.name,
       scientificName: editScientificName.trim() || selectedProductForEdit.scientificName,
       manufacturer: editManufacturer.trim() || selectedProductForEdit.manufacturer,
+      brand: editBrand.trim(),
       image: editImage.trim() || selectedProductForEdit.image,
       price: editPrice,
       publicPrice: editPublicPrice > 0 ? editPublicPrice : undefined,
@@ -315,6 +333,7 @@ export const AdminDashboard: React.FC = () => {
         name,
         scientific_name: newProduct.scientificName.trim() || null,
         manufacturer: newProduct.manufacturer.trim() || null,
+        brand: newProduct.brand.trim() || null,
         category: newProduct.category.trim() || 'أدوية',
         form: newProduct.form.trim() || null,
         strength: newProduct.strength.trim() || null,
@@ -341,7 +360,7 @@ export const AdminDashboard: React.FC = () => {
         throw new Error('تم رفض حفظ المخزون؛ لم يكتمل إنشاء المنتج. ' + inventoryError.message);
       }
       showToast('تمت إضافة المنتج وحفظ بياناته ومخزونه في قاعدة البيانات بنجاح ✓', 'success');
-      setNewProduct({ name: '', scientificName: '', manufacturer: '', category: 'أدوية', form: '', strength: '', packageSize: '', unit: 'علبة', barcode: '', imageUrl: '', description: '', price: '', publicPrice: '', minOrderQuantity: '1', stock: '0' });
+      setNewProduct({ name: '', scientificName: '', manufacturer: '', brand: '', category: 'أدوية', form: '', strength: '', packageSize: '', unit: 'علبة', barcode: '', imageUrl: '', description: '', price: '', publicPrice: '', minOrderQuantity: '1', stock: '0' });
       setNewProductImageFile(null);
       setIsAddingProduct(false);
       window.location.reload();
@@ -616,6 +635,13 @@ export const AdminDashboard: React.FC = () => {
              ========================================================================= */}
           {activeTab === 'overview' && (
             <div className="space-y-6">
+              <section className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6 space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div><h2 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2"><Package className="w-5 h-5 text-teal-700"/> الأكثر مبيعاً هذا الشهر</h2><p className="text-xs text-slate-500 mt-1">ترتيب تلقائي حسب مجموع الكميات الموجودة في الطلبيات خلال الشهر الحالي.</p></div>
+                  <span className="text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-100 rounded-full px-3 py-1">{new Date().toLocaleDateString('ar-IQ', { month: 'long', year: 'numeric' })}</span>
+                </div>
+                {topSellingProducts.length ? <div className="overflow-x-auto"><table className="w-full min-w-[440px] text-sm text-right"><thead><tr className="bg-slate-50 text-slate-500"><th className="p-3 rounded-r-lg">#</th><th className="p-3">المنتج</th><th className="p-3">الكمية المباعة</th><th className="p-3">قيمة البيع</th></tr></thead><tbody className="divide-y divide-slate-100">{topSellingProducts.map((item,index) => <tr key={item.productId}><td className="p-3 font-mono text-slate-400">{index+1}</td><td className="p-3 font-bold text-slate-800">{item.name}</td><td className="p-3 font-black text-teal-800">{item.quantity.toLocaleString('ar-IQ')}</td><td className="p-3 text-slate-700">{formatCurrency(item.revenue)}</td></tr>)}</tbody></table></div> : <div className="rounded-xl bg-slate-50 border border-dashed border-slate-200 p-5 text-center text-sm text-slate-500">لا توجد مبيعات مسجلة لهذا الشهر بعد. ستظهر المنتجات هنا بعد وصول طلبيات من قاعدة البيانات.</div>}
+              </section>
               {/* KPI Cards Grid - Responsive 2-column on mobile */}
               <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
                 <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200 shadow-2xs text-right">
@@ -1366,6 +1392,7 @@ export const AdminDashboard: React.FC = () => {
                     <label className="text-xs font-bold text-slate-700">اسم المنتج *<input required value={newProduct.name} onChange={e=>setNewProduct(p=>({...p,name:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="الاسم التجاري"/></label>
                     <label className="text-xs font-bold text-slate-700">المادة الفعالة<input value={newProduct.scientificName} onChange={e=>setNewProduct(p=>({...p,scientificName:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="الاسم العلمي"/></label>
                     <label className="text-xs font-bold text-slate-700">الشركة المصنعة<input value={newProduct.manufacturer} onChange={e=>setNewProduct(p=>({...p,manufacturer:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="اسم الشركة"/></label>
+                    <label className="text-xs font-bold text-slate-700">العلامة التجارية *<input required list="newmax-brand-options" value={newProduct.brand} onChange={e=>setNewProduct(p=>({...p,brand:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="اختر أو اكتب العلامة التجارية"/><datalist id="newmax-brand-options">{Array.from(new Set(products.map(p => (p.brand || p.manufacturer || '').trim()).filter(Boolean))).map(brand => <option key={brand} value={brand}/>)}</datalist></label>
                     <label className="text-xs font-bold text-slate-700">التصنيف<input value={newProduct.category} onChange={e=>setNewProduct(p=>({...p,category:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="أدوية"/></label>
                     <label className="text-xs font-bold text-slate-700">الشكل الصيدلاني<input value={newProduct.form} onChange={e=>setNewProduct(p=>({...p,form:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="أقراص / شراب / كريم"/></label>
                     <label className="text-xs font-bold text-slate-700">العيار<input value={newProduct.strength} onChange={e=>setNewProduct(p=>({...p,strength:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="500 mg"/></label>
@@ -3693,6 +3720,12 @@ export const AdminDashboard: React.FC = () => {
                   onChange={(e) => setEditManufacturer(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 focus:border-teal-500 focus:outline-hidden"
                 />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">العلامة التجارية:</label>
+                <input type="text" list="edit-brand-options" value={editBrand} onChange={(e) => setEditBrand(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 focus:border-teal-500 focus:outline-hidden" />
+                <datalist id="edit-brand-options">{Array.from(new Set(products.map(p => (p.brand || p.manufacturer || '').trim()).filter(Boolean))).map(brand => <option key={brand} value={brand}/>)}</datalist>
               </div>
 
               <div>
