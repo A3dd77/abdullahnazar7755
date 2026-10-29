@@ -73,7 +73,7 @@ export const ApplyPage: React.FC = () => {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!formData.pharmacyName.trim()) {
@@ -119,8 +119,7 @@ export const ApplyPage: React.FC = () => {
       }
     }
 
-    const ref = `REQ-${Math.floor(1000 + Math.random() * 9000)}`;
-    setTrackingId(ref);
+    const ref = `REQ-${Date.now().toString(36).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
 
     const customFieldsSummary = Object.entries(customFields)
       .map(([reqId, val]) => {
@@ -136,17 +135,24 @@ export const ApplyPage: React.FC = () => {
       })
       .join(' | ');
 
-    requestPharmacyAccreditation({
-      pharmacyName: formData.pharmacyName.trim(),
-      pharmacistName: formData.pharmacistName.trim(),
-      licenseNumber: formData.licenseNumber.trim(),
-      city: formData.city,
-      phone: formData.phone.trim(),
-      whatsapp: formData.phone.trim(),
-      notes: `${formData.notes ? `${formData.notes} | ` : ''}البريد: ${formData.email} | العنوان: ${formData.address.trim()}${customFieldsSummary ? ` | ${customFieldsSummary}` : ''}${customFilesSummary ? ` | ${customFilesSummary}` : ''} | المرفق العام: ${uploadedFile ? uploadedFile.name : 'لم يرفق'} | مرجع: ${ref}`,
-    });
-
-    setIsSubmitted(true);
+    try {
+      await requestPharmacyAccreditation({
+        pharmacyName: formData.pharmacyName.trim(),
+        pharmacistName: formData.pharmacistName.trim(),
+        licenseNumber: formData.licenseNumber.trim(),
+        city: formData.city,
+        phone: formData.phone.trim(),
+        whatsapp: formData.phone.trim(),
+        email: formData.email.trim(),
+        address: formData.address.trim(),
+        trackingCode: ref,
+        notes: `${formData.notes ? `${formData.notes} | ` : ''}${customFieldsSummary ? ` | ${customFieldsSummary}` : ''}${customFilesSummary ? ` | ${customFilesSummary}` : ''} | المرفق العام: ${uploadedFile ? uploadedFile.name : 'لم يرفق'}`,
+      });
+      setTrackingId(ref);
+      setIsSubmitted(true);
+    } catch {
+      setErrorMsg('تعذر حفظ طلب الاعتماد. لم يتم تسجيل الطلب؛ يرجى المحاولة مرة أخرى بعد التأكد من الاتصال.');
+    }
   };
 
   if (isSubmitted) {

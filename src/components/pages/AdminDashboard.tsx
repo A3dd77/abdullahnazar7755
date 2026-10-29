@@ -252,6 +252,25 @@ export const AdminDashboard: React.FC = () => {
   })();
   const pendingPharmacies = pharmacies.filter((p) => p.status === 'pending');
   const pendingPharmaciesCount = pendingPharmacies.length;
+
+  const openPharmacyWhatsApp = (pharm: PharmacyAccount) => {
+    let number = (pharm.whatsapp || pharm.phone || '').replace(/\D/g, '');
+    if (number.startsWith('00')) number = number.slice(2);
+    else if (number.startsWith('0') && number.length === 10) number = '963' + number.slice(1);
+    else if (number.startsWith('07') && number.length === 11) number = '964' + number.slice(1);
+    if (!number) {
+      showToast('لا يوجد رقم واتساب مسجل لهذه الصيدلية', 'warning');
+      return;
+    }
+    const message = [
+      'مرحباً بكم في NEWMAX Pharma،',
+      'تم تفعيل اعتماد صيدليتكم بنجاح.',
+      `اسم الصيدلية: ${pharm.name}`,
+      `رمز الصيدلية: ${pharm.customerId}`,
+      'يرجى الاحتفاظ بالرمز عند التواصل مع المستودع.',
+    ].join('\n');
+    window.open(`https://wa.me/${number}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+  };
   const lowStockCount = products.filter((p) => p.stock > 0 && p.stock <= 50).length;
   const totalReceivables = pharmacies.reduce((sum, p) => sum + (p.currentBalance || 0), 0);
 
@@ -1250,6 +1269,13 @@ export const AdminDashboard: React.FC = () => {
                             </div>
 
                             <div className="flex items-center gap-2 pt-1">
+                              {pharm.status === 'active' && (
+                                <button type="button" onClick={() => openPharmacyWhatsApp(pharm)}
+                                  className="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                                  <MessageSquare className="w-3.5 h-3.5" />
+                                  <span>واتساب</span>
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => {
@@ -1319,6 +1345,13 @@ export const AdminDashboard: React.FC = () => {
                               </td>
                               <td className="p-3.5 text-center">
                                 <div className="flex items-center justify-center gap-1.5">
+                                  {pharm.status === 'active' && (
+                                    <button type="button" onClick={() => openPharmacyWhatsApp(pharm)}
+                                      className="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] flex items-center gap-1 cursor-pointer">
+                                      <MessageSquare className="w-3.5 h-3.5" />
+                                      <span>واتساب</span>
+                                    </button>
+                                  )}
                                   <button
                                     type="button"
                                     onClick={() => {
