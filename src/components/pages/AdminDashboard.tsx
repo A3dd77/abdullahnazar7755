@@ -254,7 +254,7 @@ export const AdminDashboard: React.FC = () => {
   const pendingPharmaciesCount = pendingPharmacies.length;
 
   const openPharmacyWhatsApp = (pharm: PharmacyAccount) => {
-    let number = (pharm.whatsapp || pharm.phone || '').replace(/\\D/g, '');
+    let number = (pharm.whatsapp || pharm.phone || '').replace(/\D/g, '');
     if (number.startsWith('00')) number = number.slice(2);
     else if (number.startsWith('0') && number.length === 10) number = '963' + number.slice(1);
     else if (number.startsWith('07') && number.length === 11) number = '964' + number.slice(1);
@@ -268,7 +268,7 @@ export const AdminDashboard: React.FC = () => {
       `اسم الصيدلية: ${pharm.name}`,
       `رمز الصيدلية: ${pharm.customerId}`,
       'يرجى الاحتفاظ بالرمز عند التواصل مع المستودع.',
-    ].join('\\n');
+    ].join('\n');
     window.open(`https://wa.me/${number}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
   };
   const lowStockCount = products.filter((p) => p.stock > 0 && p.stock <= 50).length;
