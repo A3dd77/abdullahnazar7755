@@ -117,8 +117,11 @@ interface AppContextType {
     city: string;
     phone: string;
     whatsapp: string;
+    email: string;
+    address: string;
+    trackingCode: string;
     notes?: string;
-  }) => void;
+  }) => Promise<void>;
 
   // Cart Management
   cart: CartItem[];
@@ -522,6 +525,35 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       if (profile?.role === 'admin') {
         setUserRole('admin');
         setCurrentPage('/admin');
+
+        const [{ data: pharmacyRows, error: pharmacyError }, { data: requestRows, error: requestError }] = await Promise.all([
+          supabase.from('pharmacies').select('*, credit_accounts(credit_limit,current_balance,status)').order('created_at', { ascending: false }),
+          supabase.from('pharmacy_accreditation_requests').select('*').eq('status', 'pending').order('created_at', { ascending: false }),
+        ]);
+        if (pharmacyError) showToast('تعذر تحميل حسابات الصيدليات: ' + pharmacyError.message, 'error');
+        if (requestError) showToast('تعذر تحميل طلبات الاعتماد: ' + requestError.message, 'error');
+        const mappedPharmacies: PharmacyAccount[] = (pharmacyRows || []).map((p: any) => {
+          const credit = p.credit_accounts?.[0];
+          return {
+            id: p.id, name: p.name, customerId: p.customer_code || p.id,
+            licenseNumber: p.license_number || '', pharmacistName: p.pharmacist_name || '',
+            email: p.email || '', phone: p.phone || '', whatsapp: p.whatsapp || p.phone || '',
+            address: p.address || '', city: p.city || '',
+            creditLimit: Number(credit?.credit_limit || 0), currentBalance: Number(credit?.current_balance || 0),
+            status: p.status, lastOrderDate: 'لم يطلب بعد', salesRep: p.sales_rep || '',
+            registrationDate: p.created_at ? new Date(p.created_at).toISOString().slice(0, 10) : '',
+          };
+        });
+        const mappedRequests: PharmacyAccount[] = (requestRows || []).map((p: any) => ({
+          id: 'request-' + p.id, name: p.pharmacy_name, customerId: p.tracking_code,
+          licenseNumber: p.license_number || '', pharmacistName: p.pharmacist_name || '',
+          email: p.email || '', phone: p.phone || '', whatsapp: p.whatsapp || p.phone || '',
+          address: p.address || '', city: p.city || '', creditLimit: 0, currentBalance: 0,
+          status: 'pending', lastOrderDate: 'لم يطلب بعد', salesRep: 'قسم الاعتماد المركزي',
+          username: p.phone || '', registrationDate: p.created_at ? new Date(p.created_at).toISOString().slice(0, 10) : '',
+          accreditationNotes: p.notes || '',
+        }));
+        if (alive) setPharmacies([...mappedPharmacies, ...mappedRequests]);
       } else if (profile?.role === 'pharmacy') {
         setUserRole('pharmacy');
         const { data: pharmacy } = await supabase
@@ -601,6 +633,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       .channel('newmax-live-data')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => void hydrate())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => void hydrate())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'pharmacies' }, () => void hydrate())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'pharmacy_accreditation_requests' }, () => void hydrate())
       .subscribe();
 
     return () => {
@@ -785,21 +819,31 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     assignedPassword: string,
     initialCreditLimit: number = 2000000
   ) => {
-    setPharmacies((prev) =>
-      prev.map((p) => {
-        if (p.id === pharmacyId) {
-          return {
-            ...p,
-            status: 'active',
-            password: assignedPassword.trim() || p.password || 'medlink123',
-            creditLimit: initialCreditLimit,
-            accreditationNotes: `تم اعتماد الحساب من قبل إدارة المستودع بتاريخ ${new Date().toLocaleDateString('ar-SY')}`,
-          };
+    if (pharmacyId.startsWith('request-') && supabase) {
+      const requestId = pharmacyId.slice('request-'.length);
+      void supabase.rpc('approve_pharmacy_accreditation_request', {
+        p_request_id: requestId,
+        p_credit_limit: initialCreditLimit,
+      }).then(({ data, error }) => {
+        if (error || !data?.id) {
+          showToast('تعذرت الموافقة في قاعدة البيانات: ' + (error?.message || 'لم يتم إنشاء حساب الصيدلية'), 'error');
+          return;
         }
-        return p;
-      })
-    );
-    showToast('تمت الموافقة على اعتماد الصيدلية وتوليد كلمة المرور بنجاح ✓', 'success');
+        const approved = pharmacies.find((p) => p.id === pharmacyId);
+        setPharmacies((prev) => [
+          { ...(approved as PharmacyAccount), id: data.id, customerId: data.customer_code, status: 'active', creditLimit: initialCreditLimit,
+            password: assignedPassword.trim(), accreditationNotes: `تم الاعتماد بتاريخ ${new Date().toLocaleDateString('ar-SY')}` },
+          ...prev.filter((p) => p.id !== pharmacyId),
+        ]);
+        showToast('تم حفظ الموافقة وإنشاء حساب الصيدلية في Supabase ✓', 'success');
+      });
+      return;
+    }
+    setPharmacies((prev) => prev.map((p) => p.id === pharmacyId ? {
+      ...p, status: 'active', password: assignedPassword.trim() || p.password || 'medlink123', creditLimit: initialCreditLimit,
+      accreditationNotes: `تم اعتماد الحساب من قبل إدارة المستودع بتاريخ ${new Date().toLocaleDateString('ar-SY')}`,
+    } : p));
+    showToast('تمت الموافقة على اعتماد الصيدلية ✓', 'success');
   };
 
   const changePharmacyCreditLimit = (pharmacyId: string, newLimit: number, reasonType: any, reasonText: string): boolean => {
@@ -841,57 +885,61 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const rejectPharmacyAccreditation = (pharmacyId: string) => {
-    setPharmacies((prev) =>
-      prev.map((p) => {
-        if (p.id === pharmacyId) {
-          return {
-            ...p,
-            status: 'suspended',
-            accreditationNotes: `تم رفض الطلب أو تعليقه بواسطة الإدارة بتاريخ ${new Date().toLocaleDateString('ar-SY')}`,
-          };
-        }
-        return p;
-      })
-    );
+    if (pharmacyId.startsWith('request-') && supabase) {
+      const requestId = pharmacyId.slice('request-'.length);
+      void supabase.from('pharmacy_accreditation_requests').update({ status: 'rejected' }).eq('id', requestId)
+        .then(({ error }) => { if (error) showToast('تعذر حفظ رفض الطلب: ' + error.message, 'error'); });
+    }
+    setPharmacies((prev) => prev.map((p) => p.id === pharmacyId ? {
+      ...p, status: 'suspended',
+      accreditationNotes: `تم رفض الطلب أو تعليقه بواسطة الإدارة بتاريخ ${new Date().toLocaleDateString('ar-SY')}`,
+    } : p));
     showToast('تم رفض أو تعليق طلب اعتماد الصيدلية', 'info');
   };
 
-  const requestPharmacyAccreditation = (data: {
+  const requestPharmacyAccreditation = async (data: {
     pharmacyName: string;
     pharmacistName: string;
     licenseNumber: string;
     city: string;
     phone: string;
     whatsapp: string;
+    email: string;
+    address: string;
+    trackingCode: string;
     notes?: string;
-  }) => {
-    const newId = `pharm-${String(pharmacies.length + 1).padStart(2, '0')}`;
-    const custNum = Math.floor(10450 + Math.random() * 500);
-    const generatedUsername = `pharm_${data.phone.slice(-4) || Math.floor(1000 + Math.random() * 9000)}`;
-    const newAccount: PharmacyAccount = {
-      id: newId,
-      customerId: `CUST-${custNum}`,
-      name: data.pharmacyName,
-      pharmacistName: data.pharmacistName,
-      licenseNumber: data.licenseNumber,
-      city: data.city,
-      address: `${data.city} - شارع الصيدلية العام`,
+  }): Promise<void> => {
+    if (!supabase) throw new Error('اتصال قاعدة البيانات غير متاح. لم يتم إرسال الطلب.');
+    const requestId = crypto.randomUUID();
+    const { error } = await supabase.from('pharmacy_accreditation_requests').insert({
+      id: requestId,
+      tracking_code: data.trackingCode,
+      pharmacy_name: data.pharmacyName,
+      pharmacist_name: data.pharmacistName,
+      license_number: data.licenseNumber,
+      email: data.email,
       phone: data.phone,
       whatsapp: data.whatsapp || data.phone,
-      creditLimit: 0,
-      currentBalance: 0,
+      city: data.city,
+      address: data.address,
+      notes: data.notes || null,
       status: 'pending',
-      lastOrderDate: 'لم يطلب بعد',
-      salesRep: 'قسم الاعتماد المركزي',
-      orderPreferences: 'نقداً عند الاستلام (حساب تجريبي جديد)',
-      username: generatedUsername,
-      password: '',
-      registrationDate: new Date().toISOString().split('T')[0],
+    });
+    if (error) {
+      showToast('لم يتم حفظ طلب الاعتماد: ' + error.message, 'error');
+      throw error;
+    }
+    const newAccount: PharmacyAccount = {
+      id: 'request-' + requestId, customerId: data.trackingCode, name: data.pharmacyName,
+      pharmacistName: data.pharmacistName, licenseNumber: data.licenseNumber, city: data.city,
+      address: data.address, email: data.email, phone: data.phone, whatsapp: data.whatsapp || data.phone,
+      creditLimit: 0, currentBalance: 0, status: 'pending', lastOrderDate: 'لم يطلب بعد',
+      salesRep: 'قسم الاعتماد المركزي', username: data.phone, password: '',
+      registrationDate: new Date().toISOString().slice(0, 10),
       accreditationNotes: data.notes || 'طلب اعتماد جديد تم إرساله عبر البوابة الإلكترونية.',
     };
-
-    setPharmacies((prev) => [newAccount, ...prev]);
-    showToast('تم إرسال طلب اعتماد الصيدلية إلى إدارة المستودع بنجاح ✓', 'success');
+    setPharmacies((prev) => [newAccount, ...prev.filter((p) => p.id !== newAccount.id)]);
+    showToast('تم حفظ طلب اعتماد الصيدلية في قاعدة البيانات بنجاح ✓', 'success');
   };
 
   // B2B Submit Order (Bound to authenticated pharmacy)
