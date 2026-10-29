@@ -23,23 +23,34 @@ export const ContactPage: React.FC = () => {
     city: 'دمشق',
     phone: '',
     whatsapp: '',
+    email: '',
+    address: '',
     notes: '',
   });
 
   const [submitted, setSubmitted] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    requestPharmacyAccreditation({
-      pharmacyName: formData.pharmacyName,
-      pharmacistName: formData.pharmacistName,
-      licenseNumber: formData.licenseNumber,
-      city: formData.city,
-      phone: formData.phone,
-      whatsapp: formData.whatsapp || formData.phone,
-      notes: formData.notes,
-    });
-    setSubmitted(true);
+    try {
+      await requestPharmacyAccreditation({
+        pharmacyName: formData.pharmacyName.trim(),
+        pharmacistName: formData.pharmacistName.trim(),
+        licenseNumber: formData.licenseNumber.trim(),
+        city: formData.city,
+        phone: formData.phone.trim(),
+        whatsapp: formData.whatsapp.trim() || formData.phone.trim(),
+        email: formData.email.trim(),
+        address: formData.address.trim(),
+        trackingCode: `REQ-${Date.now().toString(36).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`,
+        notes: formData.notes.trim(),
+      });
+      setSubmitted(true);
+      setErrorMessage('');
+    } catch {
+      setErrorMessage('تعذر حفظ الطلب. لم يتم تسجيله؛ يرجى التحقق من الاتصال والمحاولة مرة أخرى.');
+    }
   };
 
   return (
@@ -169,6 +180,7 @@ export const ContactPage: React.FC = () => {
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+                {errorMessage && <div role="alert" className="p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-800">{errorMessage}</div>}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">اسم الصيدلية الرسمي:</label>
@@ -249,14 +261,29 @@ export const ContactPage: React.FC = () => {
                       dir="ltr"
                     />
                   </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">البريد الإلكتروني:</label>
+                    <input
+                      type="email"
+                      required
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      placeholder="pharmacy@example.com"
+                      className="w-full p-2.5 rounded-xl border border-slate-200 text-xs focus:border-teal-500 focus:outline-hidden"
+                      dir="ltr"
+                    />
+                  </div>
+
                 </div>
 
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">عنوان الصيدلية بالتفصيل وأي ملاحظات إضافية:</label>
                   <textarea
                     rows={3}
-                    value={formData.notes}
-                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                    value={formData.address}
+                    required
+                    onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                     placeholder="الشارع، معالم قريبة، أصناف دوائية مطلوبة بشكل عاجل..."
                     className="w-full p-2.5 rounded-xl border border-slate-200 text-xs focus:border-teal-500 focus:outline-hidden"
                   />
