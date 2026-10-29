@@ -18,6 +18,7 @@ create table if not exists public.pharmacy_accreditation_requests (
 );
 
 alter table public.pharmacy_accreditation_requests enable row level security;
+revoke all on table public.pharmacy_accreditation_requests from anon, public;
 
 drop policy if exists accreditation_requests_public_insert on public.pharmacy_accreditation_requests;
 create policy accreditation_requests_public_insert
