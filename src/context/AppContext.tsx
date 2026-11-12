@@ -1118,7 +1118,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         id: `notif-${Date.now()}`,
         orderId: newOrder.id,
         title: `طلبية جديدة: ${newOrder.id}`,
-        message: `تم إرسال طلبية ${newOrder.pharmacyName} بقيمة ${newOrder.totalAmount.toLocaleString('ar-IQ')}.`,
+        message: `تم إرسال طلبية ${newOrder.pharmacyName} بقيمة ${formatCurrency(newOrder.totalAmount)}.`,
         timestamp: `${dateStr} ${timeStr}`,
         read: false,
         type: 'new_order',
