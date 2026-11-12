@@ -1327,16 +1327,32 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Simulated live new order trigger (for testing the alert flow)
   const togglePharmacyStatus = (pharmacyId: string) => {
-    setPharmacies((prev) =>
-      prev.map((p) => {
-        if (p.id === pharmacyId) {
-          const nextStatus = p.status === 'active' ? 'suspended' : 'active';
-          return { ...p, status: nextStatus };
+    if (pharmacyId.startsWith('request-')) {
+      showToast('طلبات الاعتماد تُدار من تبويب طلبات الاعتماد.', 'warning');
+      return;
+    }
+    const pharmacy = pharmacies.find((p) => p.id === pharmacyId);
+    if (!pharmacy || !supabase) {
+      showToast('تعذر العثور على حساب الصيدلية أو الاتصال بقاعدة البيانات.', 'error');
+      return;
+    }
+    const nextStatus = pharmacy.status === 'active' ? 'suspended' : 'active';
+    void supabase.from('pharmacies').update({ status: nextStatus, updated_at: new Date().toISOString() })
+      .eq('id', pharmacyId)
+      .then(({ error }) => {
+        if (error) {
+          showToast('لم يتم حفظ حالة الصيدلية: ' + error.message, 'error');
+          return;
         }
-        return p;
-      })
-    );
+        setPharmacies((prev) => prev.map((p) => p.id === pharmacyId ? { ...p, status: nextStatus } : p));
+        if (currentPharmacy?.id === pharmacyId) {
+          setCurrentPharmacy((prev) => prev ? { ...prev, status: nextStatus } : null);
+          if (nextStatus === 'suspended') setCurrentPage('/suspended');
+        }
+        showToast(nextStatus === 'active' ? 'تم تفعيل حساب الصيدلية في قاعدة البيانات ✓' : 'تم تعليق حساب الصيدلية في قاعدة البيانات ✓', 'success');
+      });
   };
+
 
 
   const updateProduct = (productId: string, updates: Partial<Product>) => {
