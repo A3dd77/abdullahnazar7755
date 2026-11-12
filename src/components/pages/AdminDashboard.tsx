@@ -305,6 +305,10 @@ export const AdminDashboard: React.FC = () => {
 
   const handleSaveProductEdit = () => {
     if (!selectedProductForEdit) return;
+    if (editDiscountPrice > 0 && (!Number.isFinite(editDiscountPrice) || editDiscountPrice >= editPrice)) {
+      showToast('سعر الخصم يجب أن يكون أكبر من صفر وأقل من سعر الجملة.', 'warning');
+      return;
+    }
     updateProduct(selectedProductForEdit.id, {
       name: editName.trim() || selectedProductForEdit.name,
       scientificName: editScientificName.trim() || selectedProductForEdit.scientificName,
