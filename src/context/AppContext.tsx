@@ -1276,11 +1276,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return;
     }
 
-    void supabase.rpc('admin_update_order_status', {
+    void Promise.resolve(supabase.rpc('admin_update_order_status', {
       p_order_number: orderId,
       p_status: databaseStatus,
       p_note: note || null,
-    }).then(({ error }) => {
+    })).then(({ error }) => {
       if (error) {
         showToast('لم يتم حفظ تغيير حالة الطلب: ' + error.message, 'error');
         return;
@@ -1535,6 +1535,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         updatePharmacyProfile,
         resetPharmacyPassword,
         approvePharmacyAccreditation,
+        changePharmacyCreditLimit,
         rejectPharmacyAccreditation,
         requestPharmacyAccreditation,
         cart,
@@ -1555,6 +1556,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         reorderOrder,
         approveOrder,
         rejectOrder,
+        recordOrderShortage,
+        resolveOrderShortage,
         modifyOrderItems,
         updateOrderStatus,
         togglePharmacyStatus,
