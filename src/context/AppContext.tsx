@@ -503,6 +503,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           strength: p.strength || '',
           packageSize: p.package_size || '',
           price: Number(p.wholesale_price || 0),
+          discountPrice: p.discount_price == null ? null : Number(p.discount_price),
           publicPrice: p.public_price == null ? undefined : Number(p.public_price),
           stock: Math.max(0, Number((p.inventory?.[0]?.available_qty || 0) - (p.inventory?.[0]?.reserved_qty || 0))),
           unit: p.unit || 'علبة',
@@ -695,7 +696,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Cart Computations
   const cartTotalCount = cart.reduce((acc, item) => acc + item.quantity, 0);
-  const cartSubtotal = cart.reduce((acc, item) => acc + item.product.price * item.quantity, 0);
+  const getEffectiveProductPrice = (product: Product): number => product.discountPrice != null && product.discountPrice > 0 && product.discountPrice < product.price ? product.discountPrice : product.price;
+  const cartSubtotal = cart.reduce((acc, item) => acc + getEffectiveProductPrice(item.product) * item.quantity, 0);
 
   const addToCart = (product: Product, quantity: number = 1, silent: boolean = false) => {
     setCart((prev) => {
@@ -1014,7 +1016,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
 
     const invalidItem = cart.find(({ product, quantity }) =>
-      !Number.isFinite(product.price) || product.price <= 0 ||
+      !Number.isFinite(getEffectiveProductPrice(product)) || getEffectiveProductPrice(product) <= 0 ||
       !Number.isFinite(quantity) || quantity < (product.minOrderQuantity || 1) ||
       quantity > product.stock
     );
@@ -1060,10 +1062,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         manufacturer: item.product.manufacturer,
         quantity: item.quantity,
         originalQuantity: item.quantity,
-        unitPrice: item.product.price,
+        unitPrice: getEffectiveProductPrice(item.product),
         unit: item.product.unit,
         bonusQuantity: 0,
-        subtotal: item.product.price * item.quantity,
+        subtotal: getEffectiveProductPrice(item.product) * item.quantity,
         availabilityStatus: 'available',
         wasModified: false,
       }));
@@ -1379,6 +1381,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       if (updates.description !== undefined) payload.description = updates.description;
       if (updates.image !== undefined) payload.image_url = updates.image;
       if (updates.price !== undefined) payload.wholesale_price = updates.price;
+      if (updates.discountPrice !== undefined) payload.discount_price = updates.discountPrice && updates.discountPrice > 0 ? updates.discountPrice : null;
       if (updates.publicPrice !== undefined) payload.public_price = updates.publicPrice;
       if (updates.minOrderQuantity !== undefined) payload.min_order_quantity = updates.minOrderQuantity;
       if (updates.isFeatured !== undefined) payload.featured = updates.isFeatured;
@@ -1472,8 +1475,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       lines.push(`   المادة الفعالة: ${item.product.scientificName}`);
       lines.push(`   المعمل: ${item.product.manufacturer}`);
       lines.push(`   الكمية: ${item.quantity} ${item.product.unit}`);
-      lines.push(`   السعر الإفرادي: ${item.product.price.toLocaleString('ar-SY')} ل.س`);
-      lines.push(`   المجموع: ${(item.product.price * item.quantity).toLocaleString('ar-SY')} ل.س`);
+      const effectivePrice = getEffectiveProductPrice(item.product);
+      lines.push(`   السعر الإفرادي: ${effectivePrice.toLocaleString('ar-SY')} ل.س`);
+      if (effectivePrice < item.product.price) lines.push(`   السعر قبل الخصم: ${item.product.price.toLocaleString('ar-SY')} ل.س`);
+      lines.push(`   المجموع: ${(effectivePrice * item.quantity).toLocaleString('ar-SY')} ل.س`);
       lines.push('');
     });
 
