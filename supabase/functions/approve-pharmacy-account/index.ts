@@ -58,7 +58,13 @@ Deno.serve(async (req: Request) => {
       if (linkError) throw linkError;
       return json({ success: true, pharmacy_id: pharmacyId, customer_code: approval.customer_code, email: request.email });
     } catch (error) {
-      if (pharmacyId) await admin.from("pharmacies").delete().eq("id", pharmacyId);
+      if (pharmacyId) {
+        await admin.from("credit_accounts").delete().eq("pharmacy_id", pharmacyId);
+        await admin.from("pharmacies").delete().eq("id", pharmacyId);
+        await admin.from("pharmacy_accreditation_requests").update({
+          status: "pending", pharmacy_id: null, approved_by: null, approved_at: null,
+        }).eq("id", requestId);
+      }
       await admin.from("profiles").delete().eq("id", userId);
       await admin.auth.admin.deleteUser(userId);
       return json({ error: "approval_failed", message: error instanceof Error ? error.message : "unknown_error" }, 500);
