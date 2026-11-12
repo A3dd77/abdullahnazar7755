@@ -170,6 +170,8 @@ export const ContactPage: React.FC = () => {
                       city: 'دمشق',
                       phone: '',
                       whatsapp: '',
+                      email: '',
+                      address: '',
                       notes: '',
                     });
                   }}
