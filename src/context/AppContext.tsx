@@ -519,9 +519,22 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
       const { data: sessionData } = await supabase.auth.getSession();
       const user = sessionData.session?.user;
-      if (!user || !alive) return;
+      if (!user || !alive) {
+        if (alive) {
+          setUserRole('visitor');
+          setCurrentPharmacy(null);
+          setCurrentPage('home');
+        }
+        return;
+      }
 
       const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
+      if (!profile || !['admin', 'pharmacy'].includes(profile.role)) {
+        setUserRole('visitor');
+        setCurrentPharmacy(null);
+        setCurrentPage('home');
+        return;
+      }
       if (profile?.role === 'admin') {
         setUserRole('admin');
         setCurrentPage('/admin');
@@ -535,7 +548,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         const mappedPharmacies: PharmacyAccount[] = (pharmacyRows || []).map((p: any) => {
           const credit = p.credit_accounts?.[0];
           return {
-            id: p.id, name: p.name, customerId: p.customer_code || p.id,
+            id: p.id, name: p.name, username: p.email || '', customerId: p.customer_code || p.id,
             licenseNumber: p.license_number || '', pharmacistName: p.pharmacist_name || '',
             email: p.email || '', phone: p.phone || '', whatsapp: p.whatsapp || p.phone || '',
             address: p.address || '', city: p.city || '',
