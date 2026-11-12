@@ -58,7 +58,7 @@ export const QuickOrderPage: React.FC = () => {
         product.name.toLowerCase().includes(term) ||
         product.scientificName.toLowerCase().includes(term) ||
         product.manufacturer.toLowerCase().includes(term) ||
-        product.alAmeenCode.toLowerCase().includes(term) ||
+        (product.alAmeenCode || '').toLowerCase().includes(term) ||
         product.barcode.includes(term);
 
       const matchesStock = !inStockOnly || product.stock > 0;
