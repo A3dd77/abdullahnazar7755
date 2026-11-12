@@ -13,6 +13,7 @@ export interface Product {
   packageSize: string; // علبة 20 قرص، زجاجة 100 مل، إلخ
   price: number; // Wholesale price in SYP (ل.س)
   publicPrice?: number; // Official/suggested retail public price in SYP (سعر العموم)
+  discountPrice?: number | null; // Optional discounted wholesale price in SYP
   stock: number; // Available inventory in warehouse
   unit: string; // علبة، باكت 10 شريط، كرتونة (50 علبة)، زجاجة
   minOrderQuantity: number;
