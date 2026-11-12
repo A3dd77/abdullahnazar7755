@@ -108,7 +108,7 @@ interface AppContextType {
   updatePharmacyProfile: (data: Partial<PharmacyAccount>) => void;
   resetPharmacyPassword: (pharmacyId: string, newPassword: string) => Promise<boolean>;
   approvePharmacyAccreditation: (pharmacyId: string, assignedPassword: string, initialCreditLimit?: number) => void;
-  changePharmacyCreditLimit: (pharmacyId: string, newLimit: number, reasonType: 'initial_approval' | 'guarantee_withdrawal' | 'late_payment' | 'admin_request' | 'risk_review' | 'other', reasonText: string) => boolean;
+  changePharmacyCreditLimit: (pharmacyId: string, newLimit: number, reasonType: 'initial_approval' | 'guarantee_withdrawal' | 'late_payment' | 'admin_request' | 'risk_review' | 'other', reasonText: string) => Promise<boolean>;
   rejectPharmacyAccreditation: (pharmacyId: string) => void;
   requestPharmacyAccreditation: (data: {
     pharmacyName: string;
@@ -875,7 +875,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     });
   };
 
-  const changePharmacyCreditLimit = (pharmacyId: string, newLimit: number, reasonType: any, reasonText: string): boolean => {
+  const changePharmacyCreditLimit = async (
+    pharmacyId: string,
+    newLimit: number,
+    reasonType: 'initial_approval' | 'guarantee_withdrawal' | 'late_payment' | 'admin_request' | 'risk_review' | 'other',
+    reasonText: string
+  ): Promise<boolean> => {
     const reason = reasonText.trim();
     if (!Number.isFinite(newLimit) || newLimit < 0) {
       showToast('سقف الائتمان غير صالح', 'warning');
@@ -888,9 +893,25 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const pharmacy = pharmacies.find((p) => p.id === pharmacyId);
     if (!pharmacy) return false;
     if (newLimit >= pharmacy.creditLimit) {
-      showToast('لأسباب رقابية، رفع السقف يتم عبر إجراء اعتماد منفصل وليس من شاشة التخفيض', 'warning');
+      showToast('رفع السقف يحتاج إجراء اعتماد منفصل؛ هذه الشاشة مخصصة للتخفيض.', 'warning');
       return false;
     }
+    if (!supabase) {
+      showToast('تعذر الاتصال بقاعدة البيانات. لم يتم حفظ التخفيض.', 'error');
+      return false;
+    }
+
+    const { error } = await supabase.rpc('admin_change_credit_limit', {
+      p_pharmacy_id: pharmacyId,
+      p_new_limit: newLimit,
+      p_reason_type: reasonType,
+      p_reason_text: reason,
+    });
+    if (error) {
+      showToast('لم يتم حفظ تخفيض سقف الائتمان: ' + error.message, 'error');
+      return false;
+    }
+
     const historyItem = {
       id: `credit-${Date.now()}`,
       oldLimit: pharmacy.creditLimit,
@@ -909,7 +930,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
     setPharmacies((prev) => prev.map((p) => (p.id === pharmacyId ? updated : p)));
     if (currentPharmacy?.id === pharmacyId) setCurrentPharmacy(updated);
-    showToast('تم تخفيض سقف الائتمان وتوثيق السبب في سجل الحساب ✓', 'success');
+    showToast('تم حفظ تخفيض سقف الائتمان وتوثيق السبب والضمان في قاعدة البيانات ✓', 'success');
     return true;
   };
 
