@@ -121,7 +121,7 @@ export const QuickOrderPage: React.FC = () => {
 
   const totalSelectedCount = selectedItems.reduce((acc, i) => acc + i.quantity, 0);
   const totalSelectedAmount = selectedItems.reduce(
-    (acc, i) => acc + i.product.price * i.quantity,
+    (acc, i) => acc + (i.product.discountPrice != null && i.product.discountPrice > 0 && i.product.discountPrice < i.product.price ? i.product.discountPrice : i.product.price) * i.quantity,
     0
   );
 
@@ -407,7 +407,7 @@ export const QuickOrderPage: React.FC = () => {
                       <div>
                         <span className="text-[10px] text-slate-400 block">سعر الجملة للصيدلية:</span>
                         <div className="font-mono font-black text-sm text-slate-900">
-                          {formatCurrency(product.price)}
+                          {product.discountPrice != null && product.discountPrice > 0 && product.discountPrice < product.price ? <><span className="text-red-600 line-through text-xs ml-1">{formatCurrency(product.price)}</span><span className="text-emerald-700">{formatCurrency(product.discountPrice)}</span></> : formatCurrency(product.price)}
                           <span className="text-[10px] font-normal text-slate-500 mr-1">/ {product.unit}</span>
                         </div>
                       </div>
