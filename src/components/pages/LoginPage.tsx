@@ -29,11 +29,11 @@ export const LoginPage: React.FC = () => {
     setErrorMsg('');
     setIsLoading(true);
 
-    const withTimeout = async <T,>(promise: Promise<T>, label: string, ms = 12000): Promise<T> => {
+    const withTimeout = async <T,>(promise: PromiseLike<T>, label: string, ms = 12000): Promise<T> => {
       let timer: ReturnType<typeof setTimeout> | undefined;
       try {
         return await Promise.race([
-          promise,
+          Promise.resolve(promise),
           new Promise<T>((_, reject) => {
             timer = setTimeout(() => reject(new Error(label)), ms);
           }),
