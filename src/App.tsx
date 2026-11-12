@@ -23,7 +23,7 @@ import { PharmacyProfilePage } from './components/pages/PharmacyProfilePage';
 import { OrdersPage } from './components/pages/OrdersPage';
 import { InvoicesPage } from './components/pages/InvoicesPage';
 import { ContactPage } from './components/pages/ContactPage';
-import { AdminDashboard } from './components/pages/AdminDashboard';
+const AdminDashboard = React.lazy(() => import('./components/pages/AdminDashboard').then((module) => ({ default: module.AdminDashboard })));
 
 // Overlays & Utilities
 import { WhatsAppPreviewModal } from './components/WhatsAppPreviewModal';
@@ -164,7 +164,11 @@ const AppContent: React.FC = () => {
       {renderHeader()}
 
       {/* Main Role-Protected Content View */}
-      <main className="flex-1">{renderPage()}</main>
+      <main className="flex-1">
+        <React.Suspense fallback={<div className="min-h-[40vh] flex items-center justify-center text-sm text-slate-500">جارٍ تحميل الصفحة...</div>}>
+          {renderPage()}
+        </React.Suspense>
+      </main>
 
       {/* Product Detail Modal (Only if product selected) */}
       {selectedProduct && (
