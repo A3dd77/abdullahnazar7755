@@ -3483,11 +3483,9 @@ export const AdminDashboard: React.FC = () => {
             <div className="flex items-center gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => {
-                  const success = resetPharmacyPassword(selectedPharmacyForPassword.id, newPasswordInput);
-                  if (success) {
-                    setSelectedPharmacyForPassword(null);
-                  }
+                onClick={async () => {
+                  const success = await resetPharmacyPassword(selectedPharmacyForPassword.id, newPasswordInput);
+                  if (success) setSelectedPharmacyForPassword(null);
                 }}
                 className="flex-1 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs shadow-md transition-colors cursor-pointer"
               >
