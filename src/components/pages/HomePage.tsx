@@ -573,7 +573,7 @@ export const HomePage: React.FC = () => {
           >
             كافة الأصناف ({products.length})
           </button>
-          {MOCK_CATEGORIES.map((cat) => (
+          {CATALOG_CATEGORIES.map((cat) => (
             <button
               key={cat.id}
               type="button"
@@ -588,7 +588,7 @@ export const HomePage: React.FC = () => {
               <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
                 selectedCategory === cat.id ? 'bg-teal-800 text-teal-100' : 'bg-slate-100 text-slate-500'
               }`}>
-                {cat.count}
+                {products.filter((product) => product.category === cat.id).length}
               </span>
             </button>
           ))}
