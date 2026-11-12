@@ -69,13 +69,15 @@ export const CheckoutPage: React.FC = () => {
     );
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setIsSubmitting(true);
-    setTimeout(() => {
-      submitOrder(orderNotes);
+    try {
+      await submitOrder(orderNotes);
+    } finally {
       setIsSubmitting(false);
-    }, 600);
+    }
   };
 
   return (
