@@ -550,7 +550,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           email: p.email || '', phone: p.phone || '', whatsapp: p.whatsapp || p.phone || '',
           address: p.address || '', city: p.city || '', creditLimit: 0, currentBalance: 0,
           status: 'pending', lastOrderDate: 'لم يطلب بعد', salesRep: 'قسم الاعتماد المركزي',
-          username: p.phone || '', registrationDate: p.created_at ? new Date(p.created_at).toISOString().slice(0, 10) : '',
+          username: p.email || p.phone || '', registrationDate: p.created_at ? new Date(p.created_at).toISOString().slice(0, 10) : '',
           accreditationNotes: p.notes || '',
         }));
         if (alive) setPharmacies([...mappedPharmacies, ...mappedRequests]);
