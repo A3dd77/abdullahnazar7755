@@ -1108,65 +1108,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
-  // Approve Order Handler
+  // Persist order approval through the protected database workflow.
   const approveOrder = (orderId: string, notes?: string) => {
-    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' });
-    
-    setOrders((prev) =>
-      prev.map((o) => {
-        if (o.id !== orderId) return o;
-
-        const updatedTimeline = (o.timeline || []).map((step) => {
-          if (step.status === 'تم اعتماد الطلب') {
-            return {
-              ...step,
-              completed: true,
-              current: true,
-              timestamp,
-              actor: 'إدارة المستودع',
-              note: notes || 'تمت مراجعة واعتماد كافة الأصناف والكميات وأمر الصرف جاهز',
-            };
-          }
-          if (step.status === 'قيد المراجعة') {
-            return { ...step, completed: true, current: false };
-          }
-          return step;
-        });
-
-        const newActivity = {
-          id: `act-${Date.now()}`,
-          timestamp,
-          action: 'اعتماد الطلب',
-          details: notes ? `تم اعتماد الطلب من قبل إدارة المستودع. ملاحظة: ${notes}` : 'تم اعتماد الطلب من قبل إدارة المستودع ونقله لمرحلة التجهيز.',
-          performedBy: 'إدارة المستودع',
-        };
-
-        const updatedOrder: Order = {
-          ...o,
-          status: 'تم اعتماد الطلب',
-          timeline: updatedTimeline,
-          activityLog: [newActivity, ...(o.activityLog || [])],
-        };
-
-        if (selectedOrderForModal?.id === orderId) {
-          setSelectedOrderForModal(updatedOrder);
-        }
-
-        return updatedOrder;
-      })
-    );
-
-    addNotification({
-      id: `notif-${Date.now()}`,
-      orderId,
-      title: `تم اعتماد الطلبية ${orderId} ✓`,
-      message: `اعتمدت إدارة المستودع طلبيتك رقم ${orderId}، وبدأت عمليات التجهيز والتغليف.`,
-      timestamp,
-      read: false,
-      type: 'order_approved',
-    });
-
-    showToast(`تم اعتماد الطلبية ${orderId} بنجاح وإرسالها للتجهيز ✓`, 'success');
+    updateOrderStatus(orderId, 'تم اعتماد الطلب', notes || 'اعتماد من إدارة المستودع');
   };
 
   const recordOrderShortage = (orderId: string, shortages: import('../types').ShortageDetail[], notice?: string) => {
@@ -1211,49 +1155,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     showToast(decision==='accepted'?'تم تأكيد متابعة الطلبية بالكميات المتوفرة ✓':'تم إلغاء الطلبية ✓', decision==='accepted'?'success':'info');
   };
 
-  // Reject Order Handler
+  // Persist order rejection and release its reserved stock atomically.
   const rejectOrder = (orderId: string, reason: string, notes?: string) => {
-    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' });
-
-    setOrders((prev) =>
-      prev.map((o) => {
-        if (o.id !== orderId) return o;
-
-        const newActivity = {
-          id: `act-${Date.now()}`,
-          timestamp,
-          action: 'رفض الطلب',
-          details: `تم رفض الطلب بواسطة إدارة المستودع. السبب: ${reason}${notes ? ` (${notes})` : ''}`,
-          performedBy: 'إدارة المستودع',
-        };
-
-        const updatedOrder: Order = {
-          ...o,
-          status: 'مرفوض',
-          rejectionReason: reason,
-          rejectionNotes: notes || '',
-          activityLog: [newActivity, ...(o.activityLog || [])],
-        };
-
-        if (selectedOrderForModal?.id === orderId) {
-          setSelectedOrderForModal(updatedOrder);
-        }
-
-        return updatedOrder;
-      })
-    );
-
-    addNotification({
-      id: `notif-${Date.now()}`,
-      orderId,
-      title: `تنبيه: تم رفض الطلبية ${orderId}`,
-      message: `تم رفض الطلبية ${orderId} من قبل إدارة المستودع بسبب: ${reason}.`,
-      timestamp,
-      read: false,
-      type: 'order_rejected',
-    });
-
-    showToast(`تم تسجيل رفض الطلبية ${orderId} وتوثيق السبب ✓`, 'warning');
+    const detail = [reason, notes].filter(Boolean).join(' — ');
+    updateOrderStatus(orderId, 'مرفوض', detail || 'رفض من إدارة المستودع');
   };
 
   // Modify Order Items Handler
@@ -1308,52 +1213,74 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     showToast(`تم حفظ تعديل أصناف الطلبية ${orderId} وإعادة احتساب الإجمالي ✓`, 'success');
   };
 
-  // Admin actions: Update status
+  // Admin order transitions are committed in Supabase before the UI reports success.
   const updateOrderStatus = (orderId: string, newStatus: OrderStatus, note?: string) => {
-    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' });
+    if (!supabase) {
+      showToast('لا يمكن تحديث حالة الطلب دون اتصال بقاعدة البيانات.', 'error');
+      return;
+    }
+    const statusMap: Record<string, string> = {
+      'تم اعتماد الطلب': 'approved',
+      'قيد التجهيز': 'processing',
+      'جاهز للتسليم': 'ready',
+      'خرج للتوصيل': 'out_for_delivery',
+      'تم التسليم': 'delivered',
+      'مرفوض': 'rejected',
+      'ملغى': 'cancelled',
+    };
+    const databaseStatus = statusMap[newStatus];
+    if (!databaseStatus) {
+      showToast('حالة الطلب غير مدعومة في قاعدة البيانات.', 'error');
+      return;
+    }
 
-    setOrders((prev) =>
-      prev.map((o) => {
-        if (o.id !== orderId) return o;
+    void supabase.rpc('admin_update_order_status', {
+      p_order_number: orderId,
+      p_status: databaseStatus,
+      p_note: note || null,
+    }).then(({ error }) => {
+      if (error) {
+        showToast('لم يتم حفظ تغيير حالة الطلب: ' + error.message, 'error');
+        return;
+      }
 
-        const updatedTimeline = (o.timeline || []).map((step) => {
-          if (step.status === newStatus) {
-            return {
-              ...step,
-              completed: true,
-              current: true,
-              timestamp,
-              actor: 'إدارة المستودع',
-              note: note || step.note,
-            };
-          }
-          return step;
-        });
-
-        const newActivity = {
-          id: `act-${Date.now()}`,
-          timestamp,
-          action: `تحديث الحالة إلى: ${newStatus}`,
-          details: note ? `تم تغيير الحالة: ${note}` : `تم تغيير حالة الطلبية من ${o.status} إلى ${newStatus}`,
-          performedBy: 'إدارة المستودع',
-        };
-
-        const updatedOrder: Order = {
-          ...o,
+      const timestamp = new Date().toLocaleString('ar-IQ');
+      setOrders((prev) => prev.map((order) => {
+        if (order.id !== orderId) return order;
+        const timeline = (order.timeline || []).map((step) => ({
+          ...step,
+          completed: step.completed || step.status === newStatus,
+          current: step.status === newStatus,
+          ...(step.status === newStatus ? { timestamp, actor: 'إدارة المستودع', note: note || step.note } : {}),
+        }));
+        const updated: Order = {
+          ...order,
           status: newStatus,
-          timeline: updatedTimeline.length > 0 ? updatedTimeline : o.timeline,
-          activityLog: [newActivity, ...(o.activityLog || [])],
+          timeline,
+          activityLog: [{
+            id: `act-${Date.now()}`,
+            timestamp,
+            action: `تحديث الحالة إلى: ${newStatus}`,
+            details: note || `تم تغيير حالة الطلبية إلى ${newStatus}`,
+            performedBy: 'إدارة المستودع',
+          }, ...(order.activityLog || [])],
         };
-
-        if (selectedOrderForModal?.id === orderId) {
-          setSelectedOrderForModal(updatedOrder);
-        }
-
-        return updatedOrder;
-      })
-    );
-
-    showToast(`تم تحديث حالة الطلبية ${orderId} إلى: ${newStatus}`, 'info');
+        if (selectedOrderForModal?.id === orderId) setSelectedOrderForModal(updated);
+        return updated;
+      }));
+      addNotification({
+        id: `notif-${Date.now()}`,
+        orderId,
+        title: newStatus === 'تم التسليم' ? `تم تسليم الطلبية ${orderId}` : `تحديث حالة الطلبية ${orderId}`,
+        message: note || `تم تحديث حالة الطلبية إلى: ${newStatus}`,
+        timestamp,
+        read: false,
+        type: newStatus === 'مرفوض' ? 'order_rejected' : newStatus === 'تم اعتماد الطلب' ? 'order_approved' : 'order_processing',
+      });
+      showToast(`تم حفظ حالة الطلبية ${orderId}: ${newStatus} ✓`, 'success');
+    }).catch((error) => {
+      showToast('تعذر تحديث الطلب: ' + (error instanceof Error ? error.message : 'خطأ غير معروف'), 'error');
+    });
   };
 
   // Simulated live new order trigger (for testing the alert flow)
