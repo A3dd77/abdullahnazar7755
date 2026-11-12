@@ -106,7 +106,7 @@ interface AppContextType {
   logout: () => void;
   switchRoleFast: (role: UserRole) => void;
   updatePharmacyProfile: (data: Partial<PharmacyAccount>) => void;
-  resetPharmacyPassword: (pharmacyId: string, newPassword: string) => boolean;
+  resetPharmacyPassword: (pharmacyId: string, newPassword: string) => Promise<boolean>;
   approvePharmacyAccreditation: (pharmacyId: string, assignedPassword: string, initialCreditLimit?: number) => void;
   changePharmacyCreditLimit: (pharmacyId: string, newLimit: number, reasonType: 'initial_approval' | 'guarantee_withdrawal' | 'late_payment' | 'admin_request' | 'risk_review' | 'other', reasonText: string) => boolean;
   rejectPharmacyAccreditation: (pharmacyId: string) => void;
@@ -799,18 +799,26 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     showToast('تم حفظ تعديلات ملف الصيدلية بنجاح ✓', 'success');
   };
 
-  const resetPharmacyPassword = (pharmacyId: string, newPassword: string): boolean => {
-    if (!newPassword || newPassword.trim().length < 4) {
-      showToast('يجب أن لا تقل كلمة المرور عن 4 خانات', 'warning');
+  const resetPharmacyPassword = async (pharmacyId: string, newPassword: string): Promise<boolean> => {
+    if (!newPassword || newPassword.trim().length < 10) {
+      showToast('يجب أن تكون كلمة المرور 10 خانات على الأقل.', 'warning');
       return false;
     }
-    setPharmacies((prev) =>
-      prev.map((p) => (p.id === pharmacyId ? { ...p, password: newPassword.trim() } : p))
-    );
-    if (currentPharmacy && currentPharmacy.id === pharmacyId) {
-      setCurrentPharmacy((prev) => (prev ? { ...prev, password: newPassword.trim() } : null));
+    if (!supabase) {
+      showToast('خدمة الحسابات غير متاحة حالياً.', 'error');
+      return false;
     }
-    showToast('تم تعيين كلمة المرور الجديدة للصيدلية بنجاح ✓', 'success');
+    const { data, error } = await supabase.functions.invoke('admin-reset-pharmacy-password', {
+      body: { pharmacy_id: pharmacyId, password: newPassword.trim() },
+    });
+    if (error || !data?.success) {
+      showToast('تعذر تحديث كلمة المرور في Supabase: ' + (error?.message || data?.error || 'خطأ غير معروف'), 'error');
+      return false;
+    }
+    // Never retain plaintext credentials in browser state or local storage.
+    setPharmacies((prev) => prev.map((p) => p.id === pharmacyId ? { ...p, password: '' } : p));
+    if (currentPharmacy?.id === pharmacyId) setCurrentPharmacy((prev) => prev ? { ...prev, password: '' } : null);
+    showToast('تم تحديث كلمة مرور حساب الصيدلية في Supabase بنجاح ✓', 'success');
     return true;
   };
 
