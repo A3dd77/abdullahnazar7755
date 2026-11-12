@@ -51,7 +51,7 @@ export const LoginPage: React.FC = () => {
       }
 
       if (!identifier.includes('@')) {
-        setErrorMsg('استخدم البريد الإلكتروني المسجل في Supabase.');
+        setErrorMsg('سجّل الدخول باستخدام البريد الإلكتروني المعتمد للصيدلية أو الإدارة.');
         return;
       }
 
@@ -157,7 +157,7 @@ export const LoginPage: React.FC = () => {
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 required
-                placeholder="أدخل اسم المستخدم أو البريد الإلكتروني أو اسم الصيدلية..."
+                placeholder="أدخل البريد الإلكتروني المسجل في طلب الاعتماد..."
                 className="w-full pr-10 pl-4 py-3 text-xs rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-sky-600 focus:ring-2 focus:ring-sky-500/20 transition-all outline-none"
               />
               <User className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
