@@ -119,7 +119,7 @@ export const AdminDashboard: React.FC = () => {
   const [isSavingNewProduct, setIsSavingNewProduct] = useState(false);
   const [newProductImageFile, setNewProductImageFile] = useState<File | null>(null);
   const [newBrandImageFile, setNewBrandImageFile] = useState<File | null>(null);
-  const [newProduct, setNewProduct] = useState({ name: '', scientificName: '', manufacturer: '', brand: '', category: 'أدوية', form: '', strength: '', packageSize: '', unit: 'علبة', barcode: '', imageUrl: '', description: '', price: '', publicPrice: '', minOrderQuantity: '1', stock: '0' });
+  const [newProduct, setNewProduct] = useState({ name: '', scientificName: '', manufacturer: '', brand: '', category: 'أدوية', form: '', strength: '', packageSize: '', unit: 'علبة', barcode: '', imageUrl: '', description: '', price: '', discountPrice: '', publicPrice: '', minOrderQuantity: '1', stock: '0' });
   const [productCategoryFilter, setProductCategoryFilter] = useState('all');
   const [inventorySearch, setInventorySearch] = useState('');
   const [inventoryCategoryFilter, setInventoryCategoryFilter] = useState('all');
@@ -150,6 +150,7 @@ export const AdminDashboard: React.FC = () => {
   const [editBrand, setEditBrand] = useState<string>('');
   const [editImage, setEditImage] = useState<string>('');
   const [editPrice, setEditPrice] = useState<number>(0);
+  const [editDiscountPrice, setEditDiscountPrice] = useState<number>(0);
   const [editPublicPrice, setEditPublicPrice] = useState<number>(0);
   const [editMoq, setEditMoq] = useState<number>(1);
   const [editStock, setEditStock] = useState<number>(0);
@@ -290,6 +291,7 @@ export const AdminDashboard: React.FC = () => {
     setEditBrand(prod.brand || prod.manufacturer || '');
     setEditImage(prod.image || '');
     setEditPrice(prod.price);
+    setEditDiscountPrice(prod.discountPrice || 0);
     setEditPublicPrice(prod.publicPrice || Math.round((prod.price * 1.25) / 50) * 50);
     setEditMoq(prod.minOrderQuantity || 1);
     setEditStock(prod.stock);
@@ -310,6 +312,7 @@ export const AdminDashboard: React.FC = () => {
       brand: editBrand.trim(),
       image: editImage.trim() || selectedProductForEdit.image,
       price: editPrice,
+      discountPrice: editDiscountPrice > 0 ? editDiscountPrice : null,
       publicPrice: editPublicPrice > 0 ? editPublicPrice : undefined,
       minOrderQuantity: editMoq,
       stock: editStock,
@@ -330,10 +333,11 @@ export const AdminDashboard: React.FC = () => {
     if (!supabase || !isSupabaseConfigured) { showToast('الاتصال بقاعدة البيانات غير متاح حالياً. لم يتم حفظ المنتج.', 'error'); return; }
     const name = newProduct.name.trim();
     const price = Number(newProduct.price);
+    const discountPrice = newProduct.discountPrice.trim() ? Number(newProduct.discountPrice) : null;
     const stock = Number(newProduct.stock);
     const moq = Number(newProduct.minOrderQuantity);
     if (!name) { showToast('اسم المنتج مطلوب.', 'warning'); return; }
-    if (!Number.isFinite(price) || price < 0 || !Number.isFinite(stock) || stock < 0 || !Number.isFinite(moq) || moq < 1) {
+    if (!Number.isFinite(price) || price < 0 || (discountPrice !== null && (!Number.isFinite(discountPrice) || discountPrice <= 0 || discountPrice >= price)) || !Number.isFinite(stock) || stock < 0 || !Number.isFinite(moq) || moq < 1) {
       showToast('تحقق من السعر والمخزون والحد الأدنى للطلب.', 'warning'); return;
     }
     setIsSavingNewProduct(true);
@@ -375,6 +379,7 @@ export const AdminDashboard: React.FC = () => {
         image_url: imageUrl,
         description: newProduct.description.trim() || null,
         wholesale_price: price,
+        discount_price: discountPrice,
         public_price: newProduct.publicPrice.trim() ? Number(newProduct.publicPrice) : null,
         min_order_quantity: moq,
         active: true,
@@ -392,7 +397,7 @@ export const AdminDashboard: React.FC = () => {
         throw new Error('تم رفض حفظ المخزون؛ لم يكتمل إنشاء المنتج. ' + inventoryError.message);
       }
       showToast('تمت إضافة المنتج وحفظ بياناته ومخزونه في قاعدة البيانات بنجاح ✓', 'success');
-      setNewProduct({ name: '', scientificName: '', manufacturer: '', brand: '', category: 'أدوية', form: '', strength: '', packageSize: '', unit: 'علبة', barcode: '', imageUrl: '', description: '', price: '', publicPrice: '', minOrderQuantity: '1', stock: '0' });
+      setNewProduct({ name: '', scientificName: '', manufacturer: '', brand: '', category: 'أدوية', form: '', strength: '', packageSize: '', unit: 'علبة', barcode: '', imageUrl: '', description: '', price: '', discountPrice: '', publicPrice: '', minOrderQuantity: '1', stock: '0' });
       setNewProductImageFile(null);
       setNewBrandImageFile(null);
       setIsAddingProduct(false);
@@ -1451,6 +1456,7 @@ export const AdminDashboard: React.FC = () => {
                     <label className="text-xs font-bold text-slate-700">وحدة البيع<input value={newProduct.unit} onChange={e=>setNewProduct(p=>({...p,unit:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="علبة"/></label>
                     <label className="text-xs font-bold text-slate-700">الباركود / رمز الصنف<input value={newProduct.barcode} onChange={e=>setNewProduct(p=>({...p,barcode:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="اختياري"/></label>
                     <label className="text-xs font-bold text-slate-700">سعر الجملة *<input required type="number" min="0" step="0.01" value={newProduct.price} onChange={e=>setNewProduct(p=>({...p,price:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="0.00"/></label>
+                    <label className="text-xs font-bold text-slate-700">سعر الخصم (اختياري)<input type="number" min="0" step="0.01" value={newProduct.discountPrice} onChange={e=>setNewProduct(p=>({...p,discountPrice:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="أقل من سعر الجملة"/></label>
                     <label className="text-xs font-bold text-slate-700">سعر الجمهور<input type="number" min="0" step="0.01" value={newProduct.publicPrice} onChange={e=>setNewProduct(p=>({...p,publicPrice:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="اختياري"/></label>
                     <label className="text-xs font-bold text-slate-700">الحد الأدنى للطلب *<input required type="number" min="1" step="1" value={newProduct.minOrderQuantity} onChange={e=>setNewProduct(p=>({...p,minOrderQuantity:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5"/></label>
                     <label className="text-xs font-bold text-slate-700">المخزون الأولي *<input required type="number" min="0" step="1" value={newProduct.stock} onChange={e=>setNewProduct(p=>({...p,stock:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5"/></label>
@@ -3788,6 +3794,12 @@ export const AdminDashboard: React.FC = () => {
                   onChange={(e) => setEditPrice(Math.max(0, Number(e.target.value)))}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-mono font-bold text-slate-900 focus:border-teal-500 focus:outline-hidden"
                 />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">سعر الخصم (اختياري، ل.س):</label>
+                <input type="number" min="0" step="0.01" value={editDiscountPrice} onChange={(e) => setEditDiscountPrice(Math.max(0, Number(e.target.value)))} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-mono font-bold text-emerald-800 focus:border-emerald-500 focus:outline-hidden" />
+                <p className="text-[10px] text-slate-500 mt-1">اتركه صفراً لإلغاء الخصم. يجب أن يكون أقل من سعر الجملة.</p>
               </div>
 
               <div>
