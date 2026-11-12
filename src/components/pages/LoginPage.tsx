@@ -105,12 +105,12 @@ export const LoginPage: React.FC = () => {
         setErrorMsg('تم تسجيل الدخول لكن لا يوجد دور مرتبط بهذا الحساب في profiles.');
         return;
       }
-      if (profile.role !== 'admin') {
-        setErrorMsg('تم تسجيل الدخول، لكن الحساب ليس مدير المستودع. راجع دور الحساب في profiles.');
+      if (profile.role !== 'admin' && profile.role !== 'pharmacy') {
+        setErrorMsg('هذا الحساب غير مخول بالدخول إلى بوابة الإدارة أو الصيدليات.');
         return;
       }
 
-      localStorage.setItem('medlink_pharma_role_v2', 'admin');
+      localStorage.setItem('medlink_pharma_role_v2', profile.role);
       // Reload the SPA root so AppProvider reads the saved admin role. Direct /admin navigation returns Vercel 404 because this app uses internal state routing.
       window.location.replace('/');
     } catch (err) {
