@@ -115,6 +115,7 @@ export const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
   const [formDescription, setFormDescription] = useState(product.description || '');
   const [formImage, setFormImage] = useState(product.image || '');
   const [formHiddenFields, setFormHiddenFields] = useState<string[]>(product.hiddenFields || []);
+  const [detailImageError, setDetailImageError] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
   // Sync state whenever the active product changes
@@ -142,6 +143,7 @@ export const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
     setFormBarcode(product.barcode || '');
     setFormDescription(product.description || '');
     setFormImage(product.image || '');
+    setDetailImageError(false);
     setFormHiddenFields(product.hiddenFields || []);
     setQuickEditingKey(null);
     setQuickEditingValue('');
@@ -1168,11 +1170,23 @@ export const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
                 {/* Visual Image & Live Stock Card */}
                 <div className="md:col-span-5 bg-gradient-to-b from-slate-50 to-slate-100/70 rounded-2xl p-4 sm:p-5 border border-slate-200 flex flex-col items-center justify-center relative shadow-2xs">
                   <div className="relative w-full aspect-4/3 max-h-56 flex items-center justify-center bg-white rounded-xl border border-slate-200/80 p-2 overflow-hidden">
-                    <img
-                      src={product.image}
-                      alt={product.name}
-                      className="max-h-full max-w-full object-contain mix-blend-multiply transition-transform hover:scale-105 duration-300"
-                    />
+                    {product.image && !detailImageError ? (
+                      <img
+                        src={product.image}
+                        alt={product.name}
+                        onError={() => setDetailImageError(true)}
+                        className="max-h-full max-w-full object-contain mix-blend-multiply transition-transform hover:scale-105 duration-300"
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                      />
+                    ) : (
+                      <div className="w-full h-full min-h-36 flex flex-col items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-teal-50 to-sky-50 text-teal-700">
+                        <span className="w-14 h-14 rounded-2xl bg-white border border-teal-100 flex items-center justify-center shadow-sm">
+                          <Pill className="w-8 h-8" />
+                        </span>
+                        <span className="text-xs font-bold text-slate-600">لا تتوفر صورة لهذا الصنف</span>
+                      </div>
+                    )}
                   </div>
 
                   {/* Stock & Storage badges row */}
@@ -1180,7 +1194,7 @@ export const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-slate-500 font-medium">المخزون بالمستودع:</span>
                       <span className="font-mono font-black text-slate-900 bg-white px-2.5 py-1 rounded-lg border border-slate-200 shadow-2xs">
-                        {product.stock} {product.unit}
+                        {product.stock} {product.unit || 'علبة'}
                       </span>
                     </div>
 
@@ -1239,21 +1253,21 @@ export const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
                     <div className="p-2 bg-white rounded-xl border border-slate-100 space-y-0.5">
                       <span className="text-slate-400 block text-[11px]">الشكل الصيدلاني:</span>
                       <span className="font-black text-slate-900 block leading-tight">
-                        {product.form}
+                        {product.form || 'غير محدد'}
                       </span>
                     </div>
 
                     <div className="p-2 bg-white rounded-xl border border-slate-100 space-y-0.5">
                       <span className="text-slate-400 block text-[11px]">العيار / التركيز:</span>
                       <span className="font-black text-slate-900 block font-mono">
-                        {product.strength}
+                        {product.strength || 'غير محدد'}
                       </span>
                     </div>
 
                     <div className="p-2 bg-white rounded-xl border border-slate-100 space-y-0.5">
                       <span className="text-slate-400 block text-[11px]">سعة العبوة والتعبئة:</span>
                       <span className="font-bold text-slate-900 block leading-tight">
-                        {product.packageSize}
+                        {product.packageSize || 'غير محدد'}
                       </span>
                     </div>
 
@@ -1267,7 +1281,7 @@ export const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
                     <div className="p-2 bg-white rounded-xl border border-slate-100 space-y-0.5">
                       <span className="text-slate-400 block text-[11px]">كود المادة (الأمين 10):</span>
                       <span className="font-mono font-bold text-teal-800 block">
-                        {product.alAmeenCode}
+                        {product.alAmeenCode || 'غير محدد'}
                       </span>
                     </div>
 

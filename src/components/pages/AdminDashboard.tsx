@@ -119,6 +119,7 @@ export const AdminDashboard: React.FC = () => {
   const [isSavingNewProduct, setIsSavingNewProduct] = useState(false);
   const [newProductImageFile, setNewProductImageFile] = useState<File | null>(null);
   const [newBrandImageFile, setNewBrandImageFile] = useState<File | null>(null);
+  const [isCustomBrand, setIsCustomBrand] = useState(false);
   const [newProduct, setNewProduct] = useState({ name: '', scientificName: '', manufacturer: '', brand: '', category: 'أدوية', form: '', strength: '', packageSize: '', unit: 'علبة', barcode: '', imageUrl: '', description: '', price: '', discountPrice: '', publicPrice: '', minOrderQuantity: '1', stock: '0' });
   const [productCategoryFilter, setProductCategoryFilter] = useState('all');
   const [inventorySearch, setInventorySearch] = useState('');
@@ -404,6 +405,7 @@ export const AdminDashboard: React.FC = () => {
       setNewProduct({ name: '', scientificName: '', manufacturer: '', brand: '', category: 'أدوية', form: '', strength: '', packageSize: '', unit: 'علبة', barcode: '', imageUrl: '', description: '', price: '', discountPrice: '', publicPrice: '', minOrderQuantity: '1', stock: '0' });
       setNewProductImageFile(null);
       setNewBrandImageFile(null);
+      setIsCustomBrand(false);
       setIsAddingProduct(false);
       window.location.reload();
     } catch (err) {
@@ -1448,7 +1450,33 @@ export const AdminDashboard: React.FC = () => {
                     <label className="text-xs font-bold text-slate-700">اسم المنتج *<input required value={newProduct.name} onChange={e=>setNewProduct(p=>({...p,name:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="الاسم التجاري"/></label>
                     <label className="text-xs font-bold text-slate-700">المادة الفعالة<input value={newProduct.scientificName} onChange={e=>setNewProduct(p=>({...p,scientificName:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="الاسم العلمي"/></label>
                     <label className="text-xs font-bold text-slate-700">الشركة المصنعة<input value={newProduct.manufacturer} onChange={e=>setNewProduct(p=>({...p,manufacturer:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="اسم الشركة"/></label>
-                    <label className="text-xs font-bold text-slate-700">العلامة التجارية *<input required list="newmax-brand-options" value={newProduct.brand} onChange={e=>setNewProduct(p=>({...p,brand:e.target.value}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5" placeholder="اختر أو اكتب العلامة التجارية"/><datalist id="newmax-brand-options">{Array.from(new Set(products.map(p => (p.brand || p.manufacturer || '').trim()).filter(Boolean))).map(brand => <option key={brand} value={brand}/>)}</datalist></label>
+                    <div className="space-y-2">
+                      <label className="block text-xs font-bold text-slate-700" htmlFor="newmax-brand-select">العلامة التجارية *</label>
+                      <select
+                        id="newmax-brand-select"
+                        required={!isCustomBrand}
+                        value={isCustomBrand ? '__new_brand__' : newProduct.brand}
+                        onChange={e => {
+                          const value = e.target.value;
+                          if (value === '__new_brand__') {
+                            setIsCustomBrand(true);
+                            setNewProduct(p => ({ ...p, brand: '' }));
+                          } else {
+                            setIsCustomBrand(false);
+                            setNewProduct(p => ({ ...p, brand: value }));
+                          }
+                        }}
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm"
+                      >
+                        <option value="">اختر العلامة التجارية</option>
+                        {Array.from(new Set(products.map(p => (p.brand || '').trim()).filter(Boolean))).sort((a,b) => a.localeCompare(b, 'ar')).map(brand => <option key={brand} value={brand}>{brand}</option>)}
+                        <option value="__new_brand__">＋ إضافة علامة تجارية جديدة</option>
+                      </select>
+                      {isCustomBrand && (
+                        <input required value={newProduct.brand} onChange={e => setNewProduct(p => ({ ...p, brand: e.target.value }))} className="w-full rounded-xl border border-teal-300 bg-white px-3 py-3 text-sm" placeholder="اكتب اسم العلامة التجارية الجديدة" />
+                      )}
+                      <p className="text-[11px] text-slate-500">اختر علامة مسجلة أو أضف اسماً جديداً. يمكنك رفع شعارها في الحقل التالي.</p>
+                    </div>
                     <label className="text-xs font-bold text-slate-700">شعار العلامة التجارية (اختياري، 5 ميغابايت كحد أقصى)
                       <input type="file" accept="image/*" onChange={e=>setNewBrandImageFile(e.target.files?.[0] || null)} className="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs"/>
                       {newBrandImageFile && <span className="mt-1 block text-[11px] text-teal-700">تم اختيار: {newBrandImageFile.name}</span>}
