@@ -69,13 +69,15 @@ export const CheckoutPage: React.FC = () => {
     );
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setIsSubmitting(true);
-    setTimeout(() => {
-      submitOrder(orderNotes);
+    try {
+      await submitOrder(orderNotes);
+    } finally {
       setIsSubmitting(false);
-    }, 600);
+    }
   };
 
   return (
@@ -211,11 +213,11 @@ export const CheckoutPage: React.FC = () => {
                       {item.product.name}
                     </span>
                     <span className="text-[11px] text-slate-500">
-                      {item.quantity} {item.product.unit} × {formatCurrency(item.product.price)}
+                      {item.quantity} {item.product.unit} × {formatCurrency(item.product.discountPrice != null && item.product.discountPrice > 0 && item.product.discountPrice < item.product.price ? item.product.discountPrice : item.product.price)}
                     </span>
                   </div>
                   <span className="font-black text-slate-900 shrink-0">
-                    {formatCurrency(item.product.price * item.quantity)}
+                    {formatCurrency((item.product.discountPrice != null && item.product.discountPrice > 0 && item.product.discountPrice < item.product.price ? item.product.discountPrice : item.product.price) * item.quantity)}
                   </span>
                 </div>
               ))}

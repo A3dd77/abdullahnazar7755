@@ -2,8 +2,6 @@ import React from 'react';
 import { useApp } from '../context/AppContext';
 import {
   Building2,
-  Database,
-  RefreshCw,
   LogOut,
   ShieldCheck,
   Zap,
@@ -14,11 +12,7 @@ import { NotificationDropdown } from './NotificationDropdown';
 import { WAREHOUSE_CONFIG } from '../data/mockData';
 
 export const AdminHeader: React.FC = () => {
-  const {
-    alAmeenSync,
-    simulateAlAmeenSync,
-    logout,
-  } = useApp();
+  const { logout } = useApp();
 
   return (
     <header className="sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-800 shadow-md select-none" dir="rtl">
@@ -43,21 +37,7 @@ export const AdminHeader: React.FC = () => {
             </div>
           </div>
 
-          {/* Center Actions: Al-Ameen sync status */}
-          <div className="hidden md:flex items-center gap-3">
-            {/* Accounting Sync Status Pill */}
-            <button
-              type="button"
-              onClick={simulateAlAmeenSync}
-              className="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700/80 border border-slate-700 text-xs font-semibold flex items-center gap-2 text-cyan-300 transition-colors cursor-pointer"
-              title="مزامنة فورية مع المخدم المحاسبي المركزي"
-            >
-              <Database className="w-3.5 h-3.5 text-cyan-400" />
-              <span>المخدم المحاسبي: متصل بنجاح ✓</span>
-              <RefreshCw className="w-3 h-3 text-slate-400" />
-            </button>
-          </div>
-
+          {/* Al-Ameen 10 integration is not yet connected; no live sync status is shown. */}
           {/* Right Controls: Notifications & Logout */}
           <div className="flex items-center gap-2 sm:gap-3">
             <NotificationDropdown />

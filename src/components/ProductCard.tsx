@@ -204,7 +204,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'gr
             <div className="space-y-1">
               <div className="flex items-baseline justify-between">
                 <span className="text-xs sm:text-sm font-black text-slate-900 font-mono">
-                  {formatCurrency(product.price)}
+                  {product.discountPrice != null && product.discountPrice > 0 && product.discountPrice < product.price ? (
+                    <span className="flex flex-col items-end leading-tight">
+                      <span className="text-[10px] font-bold text-red-600 line-through">{formatCurrency(product.price)}</span>
+                      <span className="text-sm font-black text-emerald-700">{formatCurrency(product.discountPrice)}</span>
+                    </span>
+                  ) : formatCurrency(product.price)}
                 </span>
                 <span className="text-[9px] text-slate-400">/{product.unit}</span>
               </div>
@@ -216,7 +221,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'gr
             <div>
               <div className="flex items-baseline justify-between mb-1.5">
                 <span className="text-xs sm:text-sm font-black text-slate-900 font-mono">
-                  {formatCurrency(product.price)}
+                  {product.discountPrice != null && product.discountPrice > 0 && product.discountPrice < product.price ? (
+                    <span className="flex flex-col items-end leading-tight">
+                      <span className="text-[10px] font-bold text-red-600 line-through">{formatCurrency(product.price)}</span>
+                      <span className="text-sm font-black text-emerald-700">{formatCurrency(product.discountPrice)}</span>
+                    </span>
+                  ) : formatCurrency(product.price)}
                 </span>
                 <span className="text-[9px] text-slate-400">/{product.unit}</span>
               </div>

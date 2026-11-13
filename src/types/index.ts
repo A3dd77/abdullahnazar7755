@@ -13,6 +13,7 @@ export interface Product {
   packageSize: string; // علبة 20 قرص، زجاجة 100 مل، إلخ
   price: number; // Wholesale price in SYP (ل.س)
   publicPrice?: number; // Official/suggested retail public price in SYP (سعر العموم)
+  discountPrice?: number | null; // Optional discounted wholesale price in SYP
   stock: number; // Available inventory in warehouse
   unit: string; // علبة، باكت 10 شريط، كرتونة (50 علبة)، زجاجة
   minOrderQuantity: number;
@@ -25,6 +26,7 @@ export interface Product {
   hiddenFields?: string[]; // قائمة الحقول المخفية أو الملغى عرضها في بطاقة المواصفات (مثل barcode, packageSize, form, strength, unit, storage)
   bonusOffer?: string;
   hasOffer?: boolean;
+  alAmeenCode?: string;
 }
 
 export interface Category {
@@ -68,6 +70,7 @@ export interface PharmacyAccount {
   orderPreferences?: string; // تفضيلات التوصيل والطلبيات
   username?: string; // اسم المستخدم المخصص لتسجيل الدخول
   password?: string; // كلمة المرور الخاصة بالصيدلية
+  alAmeenAccountId?: string;
   registrationDate?: string; // تاريخ تقديم طلب الاعتماد
   accreditationNotes?: string; // ملاحظات الاعتماد والتراخيص
 }
@@ -80,6 +83,7 @@ export interface CartItem {
 export type OrderStatus =
   | 'قيد المراجعة'
   | 'بانتظار تعديل الصيدلية'
+  | 'بانتظار موافقة الصيدلية على النقص'
   | 'تم اعتماد الطلب'
   | 'تمت الموافقة والتصدير'
   | 'قيد التجهيز'
@@ -121,6 +125,7 @@ export interface OrderItem {
   subtotal: number;
   availabilityStatus?: 'available' | 'unavailable' | 'partial';
   wasModified?: boolean;
+  alAmeenCode?: string;
 }
 
 export interface OrderTimelineStep {
@@ -212,6 +217,7 @@ export interface Invoice {
   pharmacyId: string;
   pharmacyName: string;
   customerId?: string;
+  alAmeenVoucher?: string;
 }
 
 export interface WarehouseConfig {

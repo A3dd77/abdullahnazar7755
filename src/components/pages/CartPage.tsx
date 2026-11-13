@@ -118,7 +118,7 @@ export const CartPage: React.FC = () => {
                         {item.product.scientificName}
                       </p>
                       <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-1">
-                        <span>سعر الجملة: {formatCurrency(item.product.price)}</span>
+                        <span>سعر الجملة: {item.product.discountPrice != null && item.product.discountPrice > 0 && item.product.discountPrice < item.product.price ? <><span className="text-red-600 line-through ml-1">{formatCurrency(item.product.price)}</span><span className="text-emerald-700 font-bold">{formatCurrency(item.product.discountPrice)}</span></> : formatCurrency(item.product.price)}</span>
                         <span className="text-slate-300">•</span>
                         <span className="font-bold text-amber-900 bg-amber-100/80 px-1.5 py-0.2 rounded text-[10px]">
                           الحد الأدنى (MOQ): {itemMoq} علب
@@ -164,7 +164,7 @@ export const CartPage: React.FC = () => {
                     <div className="text-left min-w-[100px]">
                       <span className="text-[10px] text-slate-400 block">المجموع الجزئي</span>
                       <span className="text-sm sm:text-base font-black text-slate-900">
-                        {formatCurrency(item.product.price * item.quantity)}
+                        {formatCurrency((item.product.discountPrice != null && item.product.discountPrice > 0 && item.product.discountPrice < item.product.price ? item.product.discountPrice : item.product.price) * item.quantity)}
                       </span>
                     </div>
 

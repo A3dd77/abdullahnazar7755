@@ -106,9 +106,9 @@ interface AppContextType {
   logout: () => void;
   switchRoleFast: (role: UserRole) => void;
   updatePharmacyProfile: (data: Partial<PharmacyAccount>) => void;
-  resetPharmacyPassword: (pharmacyId: string, newPassword: string) => boolean;
+  resetPharmacyPassword: (pharmacyId: string, newPassword: string) => Promise<boolean>;
   approvePharmacyAccreditation: (pharmacyId: string, assignedPassword: string, initialCreditLimit?: number) => void;
-  changePharmacyCreditLimit: (pharmacyId: string, newLimit: number, reasonType: 'initial_approval' | 'guarantee_withdrawal' | 'late_payment' | 'admin_request' | 'risk_review' | 'other', reasonText: string) => boolean;
+  changePharmacyCreditLimit: (pharmacyId: string, newLimit: number, reasonType: 'initial_approval' | 'guarantee_withdrawal' | 'late_payment' | 'admin_request' | 'risk_review' | 'other', reasonText: string) => Promise<boolean>;
   rejectPharmacyAccreditation: (pharmacyId: string) => void;
   requestPharmacyAccreditation: (data: {
     pharmacyName: string;
@@ -117,8 +117,11 @@ interface AppContextType {
     city: string;
     phone: string;
     whatsapp: string;
+    email: string;
+    address: string;
+    trackingCode: string;
     notes?: string;
-  }) => void;
+  }) => Promise<void>;
 
   // Cart Management
   cart: CartItem[];
@@ -141,7 +144,7 @@ interface AppContextType {
   invoices: Invoice[];
 
   // Actions
-  submitOrder: (notes?: string) => Order | null;
+  submitOrder: (notes?: string) => Promise<Order | null>;
   reorderOrder: (order: Order) => void;
   approveOrder: (orderId: string, notes?: string) => void;
   rejectOrder: (orderId: string, reason: string, notes?: string) => void;
@@ -500,6 +503,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           strength: p.strength || '',
           packageSize: p.package_size || '',
           price: Number(p.wholesale_price || 0),
+          discountPrice: p.discount_price == null ? null : Number(p.discount_price),
           publicPrice: p.public_price == null ? undefined : Number(p.public_price),
           stock: Math.max(0, Number((p.inventory?.[0]?.available_qty || 0) - (p.inventory?.[0]?.reserved_qty || 0))),
           unit: p.unit || 'علبة',
@@ -516,12 +520,54 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
       const { data: sessionData } = await supabase.auth.getSession();
       const user = sessionData.session?.user;
-      if (!user || !alive) return;
+      if (!user || !alive) {
+        if (alive) {
+          setUserRole('visitor');
+          setCurrentPharmacy(null);
+          setCurrentPage('home');
+        }
+        return;
+      }
 
       const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
+      if (!profile || !['admin', 'pharmacy'].includes(profile.role)) {
+        setUserRole('visitor');
+        setCurrentPharmacy(null);
+        setCurrentPage('home');
+        return;
+      }
       if (profile?.role === 'admin') {
         setUserRole('admin');
         setCurrentPage('/admin');
+
+        const [{ data: pharmacyRows, error: pharmacyError }, { data: requestRows, error: requestError }] = await Promise.all([
+          supabase.from('pharmacies').select('*, credit_accounts(credit_limit,current_balance,status)').order('created_at', { ascending: false }),
+          supabase.from('pharmacy_accreditation_requests').select('*').eq('status', 'pending').order('created_at', { ascending: false }),
+        ]);
+        if (pharmacyError) showToast('تعذر تحميل حسابات الصيدليات: ' + pharmacyError.message, 'error');
+        if (requestError) showToast('تعذر تحميل طلبات الاعتماد: ' + requestError.message, 'error');
+        const mappedPharmacies: PharmacyAccount[] = (pharmacyRows || []).map((p: any) => {
+          const credit = p.credit_accounts?.[0];
+          return {
+            id: p.id, name: p.name, username: p.email || '', customerId: p.customer_code || p.id,
+            licenseNumber: p.license_number || '', pharmacistName: p.pharmacist_name || '',
+            email: p.email || '', phone: p.phone || '', whatsapp: p.whatsapp || p.phone || '',
+            address: p.address || '', city: p.city || '',
+            creditLimit: Number(credit?.credit_limit || 0), currentBalance: Number(credit?.current_balance || 0),
+            status: p.status, lastOrderDate: 'لم يطلب بعد', salesRep: p.sales_rep || '',
+            registrationDate: p.created_at ? new Date(p.created_at).toISOString().slice(0, 10) : '',
+          };
+        });
+        const mappedRequests: PharmacyAccount[] = (requestRows || []).map((p: any) => ({
+          id: 'request-' + p.id, name: p.pharmacy_name, customerId: p.tracking_code,
+          licenseNumber: p.license_number || '', pharmacistName: p.pharmacist_name || '',
+          email: p.email || '', phone: p.phone || '', whatsapp: p.whatsapp || p.phone || '',
+          address: p.address || '', city: p.city || '', creditLimit: 0, currentBalance: 0,
+          status: 'pending', lastOrderDate: 'لم يطلب بعد', salesRep: 'قسم الاعتماد المركزي',
+          username: p.email || p.phone || '', registrationDate: p.created_at ? new Date(p.created_at).toISOString().slice(0, 10) : '',
+          accreditationNotes: p.notes || '',
+        }));
+        if (alive) setPharmacies([...mappedPharmacies, ...mappedRequests]);
       } else if (profile?.role === 'pharmacy') {
         setUserRole('pharmacy');
         const { data: pharmacy } = await supabase
@@ -601,6 +647,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       .channel('newmax-live-data')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => void hydrate())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => void hydrate())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'pharmacies' }, () => void hydrate())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'pharmacy_accreditation_requests' }, () => void hydrate())
       .subscribe();
 
     return () => {
@@ -648,7 +696,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Cart Computations
   const cartTotalCount = cart.reduce((acc, item) => acc + item.quantity, 0);
-  const cartSubtotal = cart.reduce((acc, item) => acc + item.product.price * item.quantity, 0);
+  const getEffectiveProductPrice = (product: Product): number => product.discountPrice != null && product.discountPrice > 0 && product.discountPrice < product.price ? product.discountPrice : product.price;
+  const cartSubtotal = cart.reduce((acc, item) => acc + getEffectiveProductPrice(item.product) * item.quantity, 0);
 
   const addToCart = (product: Product, quantity: number = 1, silent: boolean = false) => {
     setCart((prev) => {
@@ -765,18 +814,26 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     showToast('تم حفظ تعديلات ملف الصيدلية بنجاح ✓', 'success');
   };
 
-  const resetPharmacyPassword = (pharmacyId: string, newPassword: string): boolean => {
-    if (!newPassword || newPassword.trim().length < 4) {
-      showToast('يجب أن لا تقل كلمة المرور عن 4 خانات', 'warning');
+  const resetPharmacyPassword = async (pharmacyId: string, newPassword: string): Promise<boolean> => {
+    if (!newPassword || newPassword.trim().length < 10) {
+      showToast('يجب أن تكون كلمة المرور 10 خانات على الأقل.', 'warning');
       return false;
     }
-    setPharmacies((prev) =>
-      prev.map((p) => (p.id === pharmacyId ? { ...p, password: newPassword.trim() } : p))
-    );
-    if (currentPharmacy && currentPharmacy.id === pharmacyId) {
-      setCurrentPharmacy((prev) => (prev ? { ...prev, password: newPassword.trim() } : null));
+    if (!supabase) {
+      showToast('خدمة الحسابات غير متاحة حالياً.', 'error');
+      return false;
     }
-    showToast('تم تعيين كلمة المرور الجديدة للصيدلية بنجاح ✓', 'success');
+    const { data, error } = await supabase.functions.invoke('admin-reset-pharmacy-password', {
+      body: { pharmacy_id: pharmacyId, password: newPassword.trim() },
+    });
+    if (error || !data?.success) {
+      showToast('تعذر تحديث كلمة المرور في Supabase: ' + (error?.message || data?.error || 'خطأ غير معروف'), 'error');
+      return false;
+    }
+    // Never retain plaintext credentials in browser state or local storage.
+    setPharmacies((prev) => prev.map((p) => p.id === pharmacyId ? { ...p, password: '' } : p));
+    if (currentPharmacy?.id === pharmacyId) setCurrentPharmacy((prev) => prev ? { ...prev, password: '' } : null);
+    showToast('تم تحديث كلمة مرور حساب الصيدلية في Supabase بنجاح ✓', 'success');
     return true;
   };
 
@@ -785,24 +842,60 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     assignedPassword: string,
     initialCreditLimit: number = 2000000
   ) => {
-    setPharmacies((prev) =>
-      prev.map((p) => {
-        if (p.id === pharmacyId) {
-          return {
-            ...p,
-            status: 'active',
-            password: assignedPassword.trim() || p.password || 'medlink123',
-            creditLimit: initialCreditLimit,
-            accreditationNotes: `تم اعتماد الحساب من قبل إدارة المستودع بتاريخ ${new Date().toLocaleDateString('ar-SY')}`,
-          };
-        }
-        return p;
-      })
-    );
-    showToast('تمت الموافقة على اعتماد الصيدلية وتوليد كلمة المرور بنجاح ✓', 'success');
+    if (!supabase || !pharmacyId.startsWith('request-')) {
+      showToast('لا يمكن اعتماد الطلب دون اتصال آمن بقاعدة البيانات.', 'error');
+      return;
+    }
+    if (assignedPassword.trim().length < 10) {
+      showToast('يجب أن تكون كلمة المرور 10 خانات على الأقل.', 'warning');
+      return;
+    }
+    if (!Number.isFinite(initialCreditLimit) || initialCreditLimit < 0) {
+      showToast('سقف الائتمان غير صالح.', 'warning');
+      return;
+    }
+
+    const requestId = pharmacyId.slice('request-'.length);
+    void supabase.functions.invoke('approve-pharmacy-account', {
+      body: {
+        request_id: requestId,
+        password: assignedPassword,
+        credit_limit: initialCreditLimit,
+      },
+    }).then(({ data, error }) => {
+      if (error || !data?.success || !data?.pharmacy_id) {
+        showToast('تعذرت الموافقة أو إنشاء حساب الدخول: ' + (error?.message || data?.message || data?.error || 'خطأ غير معروف'), 'error');
+        return;
+      }
+      const approved = pharmacies.find((p) => p.id === pharmacyId);
+      if (!approved) {
+        showToast('تم إنشاء الحساب، لكن تعذر تحديث القائمة محلياً. أعد تحميل لوحة الإدارة.', 'warning');
+        return;
+      }
+      setPharmacies((prev) => [
+        {
+          ...approved,
+          id: data.pharmacy_id,
+          customerId: data.customer_code || approved.customerId,
+          status: 'active',
+          creditLimit: initialCreditLimit,
+          password: '',
+          accreditationNotes: `تم الاعتماد وإنشاء حساب دخول بتاريخ ${new Date().toLocaleDateString('ar-IQ')}`,
+        },
+        ...prev.filter((p) => p.id !== pharmacyId),
+      ]);
+      showToast('تم اعتماد الصيدلية وإنشاء حسابها في Supabase بنجاح ✓', 'success');
+    }).catch((error) => {
+      showToast('حدث خطأ أثناء اعتماد الصيدلية: ' + (error instanceof Error ? error.message : 'خطأ غير معروف'), 'error');
+    });
   };
 
-  const changePharmacyCreditLimit = (pharmacyId: string, newLimit: number, reasonType: any, reasonText: string): boolean => {
+  const changePharmacyCreditLimit = async (
+    pharmacyId: string,
+    newLimit: number,
+    reasonType: 'initial_approval' | 'guarantee_withdrawal' | 'late_payment' | 'admin_request' | 'risk_review' | 'other',
+    reasonText: string
+  ): Promise<boolean> => {
     const reason = reasonText.trim();
     if (!Number.isFinite(newLimit) || newLimit < 0) {
       showToast('سقف الائتمان غير صالح', 'warning');
@@ -815,9 +908,25 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const pharmacy = pharmacies.find((p) => p.id === pharmacyId);
     if (!pharmacy) return false;
     if (newLimit >= pharmacy.creditLimit) {
-      showToast('لأسباب رقابية، رفع السقف يتم عبر إجراء اعتماد منفصل وليس من شاشة التخفيض', 'warning');
+      showToast('رفع السقف يحتاج إجراء اعتماد منفصل؛ هذه الشاشة مخصصة للتخفيض.', 'warning');
       return false;
     }
+    if (!supabase) {
+      showToast('تعذر الاتصال بقاعدة البيانات. لم يتم حفظ التخفيض.', 'error');
+      return false;
+    }
+
+    const { error } = await supabase.rpc('admin_change_credit_limit', {
+      p_pharmacy_id: pharmacyId,
+      p_new_limit: newLimit,
+      p_reason_type: reasonType,
+      p_reason_text: reason,
+    });
+    if (error) {
+      showToast('لم يتم حفظ تخفيض سقف الائتمان: ' + error.message, 'error');
+      return false;
+    }
+
     const historyItem = {
       id: `credit-${Date.now()}`,
       oldLimit: pharmacy.creditLimit,
@@ -836,187 +945,191 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
     setPharmacies((prev) => prev.map((p) => (p.id === pharmacyId ? updated : p)));
     if (currentPharmacy?.id === pharmacyId) setCurrentPharmacy(updated);
-    showToast('تم تخفيض سقف الائتمان وتوثيق السبب في سجل الحساب ✓', 'success');
+    showToast('تم حفظ تخفيض سقف الائتمان وتوثيق السبب والضمان في قاعدة البيانات ✓', 'success');
     return true;
   };
 
   const rejectPharmacyAccreditation = (pharmacyId: string) => {
-    setPharmacies((prev) =>
-      prev.map((p) => {
-        if (p.id === pharmacyId) {
-          return {
-            ...p,
-            status: 'suspended',
-            accreditationNotes: `تم رفض الطلب أو تعليقه بواسطة الإدارة بتاريخ ${new Date().toLocaleDateString('ar-SY')}`,
-          };
-        }
-        return p;
-      })
-    );
+    if (pharmacyId.startsWith('request-') && supabase) {
+      const requestId = pharmacyId.slice('request-'.length);
+      void supabase.from('pharmacy_accreditation_requests').update({ status: 'rejected' }).eq('id', requestId)
+        .then(({ error }) => { if (error) showToast('تعذر حفظ رفض الطلب: ' + error.message, 'error'); });
+    }
+    setPharmacies((prev) => prev.map((p) => p.id === pharmacyId ? {
+      ...p, status: 'suspended',
+      accreditationNotes: `تم رفض الطلب أو تعليقه بواسطة الإدارة بتاريخ ${new Date().toLocaleDateString('ar-SY')}`,
+    } : p));
     showToast('تم رفض أو تعليق طلب اعتماد الصيدلية', 'info');
   };
 
-  const requestPharmacyAccreditation = (data: {
+  const requestPharmacyAccreditation = async (data: {
     pharmacyName: string;
     pharmacistName: string;
     licenseNumber: string;
     city: string;
     phone: string;
     whatsapp: string;
+    email: string;
+    address: string;
+    trackingCode: string;
     notes?: string;
-  }) => {
-    const newId = `pharm-${String(pharmacies.length + 1).padStart(2, '0')}`;
-    const custNum = Math.floor(10450 + Math.random() * 500);
-    const generatedUsername = `pharm_${data.phone.slice(-4) || Math.floor(1000 + Math.random() * 9000)}`;
-    const newAccount: PharmacyAccount = {
-      id: newId,
-      customerId: `CUST-${custNum}`,
-      name: data.pharmacyName,
-      pharmacistName: data.pharmacistName,
-      licenseNumber: data.licenseNumber,
-      city: data.city,
-      address: `${data.city} - شارع الصيدلية العام`,
+  }): Promise<void> => {
+    if (!supabase) throw new Error('اتصال قاعدة البيانات غير متاح. لم يتم إرسال الطلب.');
+    const requestId = crypto.randomUUID();
+    const { error } = await supabase.from('pharmacy_accreditation_requests').insert({
+      id: requestId,
+      tracking_code: data.trackingCode,
+      pharmacy_name: data.pharmacyName,
+      pharmacist_name: data.pharmacistName,
+      license_number: data.licenseNumber,
+      email: data.email,
       phone: data.phone,
       whatsapp: data.whatsapp || data.phone,
-      creditLimit: 0,
-      currentBalance: 0,
+      city: data.city,
+      address: data.address,
+      notes: data.notes || null,
       status: 'pending',
-      lastOrderDate: 'لم يطلب بعد',
-      salesRep: 'قسم الاعتماد المركزي',
-      orderPreferences: 'نقداً عند الاستلام (حساب تجريبي جديد)',
-      username: generatedUsername,
-      password: '',
-      registrationDate: new Date().toISOString().split('T')[0],
+    });
+    if (error) {
+      showToast('لم يتم حفظ طلب الاعتماد: ' + error.message, 'error');
+      throw error;
+    }
+    const newAccount: PharmacyAccount = {
+      id: 'request-' + requestId, customerId: data.trackingCode, name: data.pharmacyName,
+      pharmacistName: data.pharmacistName, licenseNumber: data.licenseNumber, city: data.city,
+      address: data.address, email: data.email, phone: data.phone, whatsapp: data.whatsapp || data.phone,
+      creditLimit: 0, currentBalance: 0, status: 'pending', lastOrderDate: 'لم يطلب بعد',
+      salesRep: 'قسم الاعتماد المركزي', username: data.phone, password: '',
+      registrationDate: new Date().toISOString().slice(0, 10),
       accreditationNotes: data.notes || 'طلب اعتماد جديد تم إرساله عبر البوابة الإلكترونية.',
     };
-
-    setPharmacies((prev) => [newAccount, ...prev]);
-    showToast('تم إرسال طلب اعتماد الصيدلية إلى إدارة المستودع بنجاح ✓', 'success');
+    setPharmacies((prev) => [newAccount, ...prev.filter((p) => p.id !== newAccount.id)]);
+    showToast('تم حفظ طلب اعتماد الصيدلية في قاعدة البيانات بنجاح ✓', 'success');
   };
 
   // B2B Submit Order (Bound to authenticated pharmacy)
-  const submitOrder = (notes?: string): Order | null => {
+  const submitOrder = async (notes?: string): Promise<Order | null> => {
     if (!currentPharmacy || cart.length === 0) return null;
+    if (!supabase) {
+      showToast('تعذر الاتصال بقاعدة البيانات. لم يتم إرسال الطلب.', 'error');
+      return null;
+    }
 
-    const orderNum = Math.floor(10483 + Math.random() * 900);
-    const dateStr = new Date().toISOString().split('T')[0];
-    const timeStr = new Date().toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' });
+    const invalidItem = cart.find(({ product, quantity }) =>
+      !Number.isFinite(getEffectiveProductPrice(product)) || getEffectiveProductPrice(product) <= 0 ||
+      !Number.isFinite(quantity) || quantity < (product.minOrderQuantity || 1) ||
+      quantity > product.stock
+    );
+    if (invalidItem) {
+      showToast(
+        invalidItem.product.price <= 0
+          ? `لا يمكن طلب ${invalidItem.product.name}: سعر الجملة غير محدد من الإدارة.`
+          : `تحقق من الكمية أو الحد الأدنى للطلب للصنف: ${invalidItem.product.name}`,
+        'warning'
+      );
+      return null;
+    }
 
-    let bonusTotalVal = 0;
-    const orderItems: OrderItem[] = cart.map((item) => {
-      let bonusQty = 0;
-      let bonusDesc = undefined;
-      if (item.product.hasOffer && item.quantity >= 10) {
-        bonusQty = Math.floor(item.quantity / 10) * 2;
-        bonusDesc = 'عرض 10+2 بونص مستودع';
-        bonusTotalVal += bonusQty * item.product.price;
-      } else if (item.product.hasOffer && item.quantity >= 5) {
-        bonusQty = 1;
-        bonusDesc = 'عرض 5+1 بونص مستودع';
-        bonusTotalVal += bonusQty * item.product.price;
-      }
+    try {
+      const rpcItems = cart.map((item) => ({
+        product_id: item.product.id,
+        quantity: item.quantity,
+        bonus_qty: 0,
+      }));
+      const { data: orderId, error } = await supabase.rpc('create_order', {
+        p_pharmacy_id: currentPharmacy.id,
+        p_subtotal: 0,
+        p_discount: 0,
+        p_delivery_fee: 0,
+        p_payment_method: 'credit',
+        p_notes: notes || null,
+        p_items: rpcItems,
+      });
+      if (error) throw error;
+      if (!orderId) throw new Error('لم تُرجع قاعدة البيانات رقم الطلب.');
 
-      return {
+      const { data: savedOrder, error: readError } = await supabase
+        .from('orders')
+        .select('order_number, subtotal, total, created_at')
+        .eq('id', orderId)
+        .single();
+      if (readError || !savedOrder) throw readError || new Error('تعذر قراءة الطلب المحفوظ.');
+
+      const orderItems: OrderItem[] = cart.map((item) => ({
         productId: item.product.id,
         productName: item.product.name,
         scientificName: item.product.scientificName,
         manufacturer: item.product.manufacturer,
         quantity: item.quantity,
         originalQuantity: item.quantity,
-        unitPrice: item.product.price,
+        unitPrice: getEffectiveProductPrice(item.product),
         unit: item.product.unit,
-        bonusQuantity: bonusQty,
-        bonusDescription: bonusDesc,
-        subtotal: item.product.price * item.quantity,
+        bonusQuantity: 0,
+        subtotal: getEffectiveProductPrice(item.product) * item.quantity,
         availabilityStatus: 'available',
         wasModified: false,
-      };
-    });
-
-    const newOrder: Order = {
-      id: `ORD-${orderNum}`,
-      pharmacyId: currentPharmacy.id,
-      pharmacyName: currentPharmacy.name,
-      pharmacistName: currentPharmacy.pharmacistName,
-      customerId: currentPharmacy.customerId,
-      phone: currentPharmacy.phone,
-      address: currentPharmacy.address,
-      city: currentPharmacy.city,
-      date: `${dateStr} ${timeStr}`,
-      items: orderItems,
-      itemsTotal: cartSubtotal,
-      bonusTotal: bonusTotalVal,
-      discount: 0,
-      deliveryFee: 0,
-      totalAmount: cartSubtotal,
-      status: 'قيد المراجعة',
-      paymentMethod: 'آجل على الحساب',
-      deliveryShift: 'جولة التوزيع الصباحية (9:00 ص - 1:00 ظ)',
-      notes: notes || '',
-      estimatedDelivery: 'خلال 24-48 ساعة عمل',
-      timeline: [
-        { status: 'قيد المراجعة', title: 'تم إرسال الطلب بنجاح', timestamp: `${dateStr} ${timeStr}`, completed: true, current: true, actor: currentPharmacy.name, note: 'تم استلام الطلب إلكترونياً من الصيدلية وبانتظار تدقيق إدارة المستودع' },
-        { status: 'تم اعتماد الطلب', title: 'مراجعة واعتماد المستودع', completed: false, current: false },
-        { status: 'قيد التجهيز', title: 'تجهيز الطلبية والتعبئة', completed: false, current: false },
-        { status: 'خرج للتوصيل', title: 'خروج شاحنة التوزيع', completed: false, current: false },
-        { status: 'تم التسليم', title: 'التسليم وتأكيد الاستلام', completed: false, current: false },
-      ],
-      activityLog: [
-        {
-          id: `act-${Date.now()}-1`,
+      }));
+      const date = new Date(savedOrder.created_at || Date.now());
+      const dateStr = date.toLocaleDateString('ar-IQ');
+      const timeStr = date.toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
+      const newOrder: Order = {
+        id: savedOrder.order_number,
+        orderNumber: savedOrder.order_number,
+        pharmacyId: currentPharmacy.id,
+        pharmacyName: currentPharmacy.name,
+        pharmacistName: currentPharmacy.pharmacistName,
+        customerId: currentPharmacy.customerId,
+        phone: currentPharmacy.phone,
+        address: currentPharmacy.address,
+        city: currentPharmacy.city,
+        date: `${dateStr} ${timeStr}`,
+        items: orderItems,
+        itemsTotal: Number(savedOrder.subtotal),
+        bonusTotal: 0,
+        discount: 0,
+        deliveryFee: 0,
+        totalAmount: Number(savedOrder.total),
+        status: 'قيد المراجعة',
+        paymentMethod: 'آجل على الحساب',
+        deliveryShift: '',
+        notes: notes || '',
+        estimatedDelivery: 'سيتم تحديد موعد التسليم من قبل المستودع',
+        timeline: [
+          { status: 'قيد المراجعة', title: 'تم إرسال الطلب بنجاح', timestamp: `${dateStr} ${timeStr}`, completed: true, current: true, actor: currentPharmacy.name, note: 'تم حفظ الطلب في قاعدة البيانات وبانتظار مراجعة المستودع' },
+          { status: 'تم اعتماد الطلب', title: 'مراجعة واعتماد المستودع', completed: false, current: false },
+          { status: 'قيد التجهيز', title: 'تجهيز الطلبية والتعبئة', completed: false, current: false },
+          { status: 'خرج للتوصيل', title: 'خروج شاحنة التوزيع', completed: false, current: false },
+          { status: 'تم التسليم', title: 'التسليم وتأكيد الاستلام', completed: false, current: false },
+        ],
+        activityLog: [{
+          id: `act-${Date.now()}`,
           timestamp: `${dateStr} ${timeStr}`,
           action: 'إنشاء الطلبية',
-          details: `تم إنشاء الطلب بنجاح بعدد ${orderItems.length} صنف ومجموع ${cartSubtotal.toLocaleString('ar-SY')} ل.س`,
+          details: `تم حفظ الطلب رقم ${savedOrder.order_number} في قاعدة البيانات.`,
           performedBy: currentPharmacy.name,
-        }
-      ],
-    };
+        }],
+      };
 
-    if (supabase) {
-      void supabase.rpc('create_order', {
-        p_pharmacy_id: currentPharmacy.id,
-        p_subtotal: cartSubtotal,
-        p_discount: 0,
-        p_delivery_fee: 0,
-        p_payment_method: 'credit',
-        p_notes: notes || null,
-        p_items: orderItems.map((item) => ({
-          product_id: item.productId,
-          quantity: item.quantity,
-          bonus_qty: item.bonusQuantity || 0,
-        })),
-      }).then(({ error }) => {
-        if (error) {
-          setOrders((prev) => prev.filter((o) => o.id !== newOrder.id));
-          setConfirmedOrder(null);
-          setCurrentPage('/store/cart');
-          showToast('تعذر حفظ الطلب في Supabase: ' + error.message, 'error');
-        }
+      setOrders((prev) => [newOrder, ...prev.filter((o) => o.id !== newOrder.id)]);
+      setConfirmedOrder(newOrder);
+      clearCart();
+      setCurrentPage('confirmation');
+      addNotification({
+        id: `notif-${Date.now()}`,
+        orderId: newOrder.id,
+        title: `طلبية جديدة: ${newOrder.id}`,
+        message: `تم إرسال طلبية ${newOrder.pharmacyName} بقيمة ${formatCurrency(newOrder.totalAmount)}.`,
+        timestamp: `${dateStr} ${timeStr}`,
+        read: false,
+        type: 'new_order',
       });
+      setNewOrderAlert({ order: newOrder, visible: true });
+      showToast(`تم حفظ الطلبية ${newOrder.id} بنجاح ✓`, 'success');
+      return newOrder;
+    } catch (error) {
+      showToast('لم يتم إرسال الطلب. ' + (error instanceof Error ? error.message : 'حدث خطأ غير متوقع.'), 'error');
+      return null;
     }
-
-    setOrders((prev) => [newOrder, ...prev]);
-    setConfirmedOrder(newOrder);
-    clearCart();
-    setCurrentPage('confirmation');
-
-    // Add notification
-    const newNotif: InAppNotification = {
-      id: `notif-${Date.now()}`,
-      orderId: newOrder.id,
-      title: `طلبية جديدة: ${newOrder.id}`,
-      message: `أرسلت ${newOrder.pharmacyName} طلبية جديدة بقيمة ${newOrder.totalAmount.toLocaleString('ar-SY')} ل.س.`,
-      timestamp: `${dateStr} ${timeStr}`,
-      read: false,
-      type: 'new_order',
-    };
-    addNotification(newNotif);
-
-    // Trigger Admin Alert banner
-    setNewOrderAlert({ order: newOrder, visible: true });
-
-    showToast(`تم إرسال الطلبية ${newOrder.id} بنجاح إلى المستودع ✓`, 'success');
-    return newOrder;
   };
 
   // Re-order feature: populate cart from an existing order
@@ -1039,65 +1152,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
-  // Approve Order Handler
+  // Persist order approval through the protected database workflow.
   const approveOrder = (orderId: string, notes?: string) => {
-    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' });
-    
-    setOrders((prev) =>
-      prev.map((o) => {
-        if (o.id !== orderId) return o;
-
-        const updatedTimeline = (o.timeline || []).map((step) => {
-          if (step.status === 'تم اعتماد الطلب') {
-            return {
-              ...step,
-              completed: true,
-              current: true,
-              timestamp,
-              actor: 'إدارة المستودع',
-              note: notes || 'تمت مراجعة واعتماد كافة الأصناف والكميات وأمر الصرف جاهز',
-            };
-          }
-          if (step.status === 'قيد المراجعة') {
-            return { ...step, completed: true, current: false };
-          }
-          return step;
-        });
-
-        const newActivity = {
-          id: `act-${Date.now()}`,
-          timestamp,
-          action: 'اعتماد الطلب',
-          details: notes ? `تم اعتماد الطلب من قبل إدارة المستودع. ملاحظة: ${notes}` : 'تم اعتماد الطلب من قبل إدارة المستودع ونقله لمرحلة التجهيز.',
-          performedBy: 'إدارة المستودع',
-        };
-
-        const updatedOrder: Order = {
-          ...o,
-          status: 'تم اعتماد الطلب',
-          timeline: updatedTimeline,
-          activityLog: [newActivity, ...(o.activityLog || [])],
-        };
-
-        if (selectedOrderForModal?.id === orderId) {
-          setSelectedOrderForModal(updatedOrder);
-        }
-
-        return updatedOrder;
-      })
-    );
-
-    addNotification({
-      id: `notif-${Date.now()}`,
-      orderId,
-      title: `تم اعتماد الطلبية ${orderId} ✓`,
-      message: `اعتمدت إدارة المستودع طلبيتك رقم ${orderId}، وبدأت عمليات التجهيز والتغليف.`,
-      timestamp,
-      read: false,
-      type: 'order_approved',
-    });
-
-    showToast(`تم اعتماد الطلبية ${orderId} بنجاح وإرسالها للتجهيز ✓`, 'success');
+    updateOrderStatus(orderId, 'تم اعتماد الطلب', notes || 'اعتماد من إدارة المستودع');
   };
 
   const recordOrderShortage = (orderId: string, shortages: import('../types').ShortageDetail[], notice?: string) => {
@@ -1142,49 +1199,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     showToast(decision==='accepted'?'تم تأكيد متابعة الطلبية بالكميات المتوفرة ✓':'تم إلغاء الطلبية ✓', decision==='accepted'?'success':'info');
   };
 
-  // Reject Order Handler
+  // Persist order rejection and release its reserved stock atomically.
   const rejectOrder = (orderId: string, reason: string, notes?: string) => {
-    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' });
-
-    setOrders((prev) =>
-      prev.map((o) => {
-        if (o.id !== orderId) return o;
-
-        const newActivity = {
-          id: `act-${Date.now()}`,
-          timestamp,
-          action: 'رفض الطلب',
-          details: `تم رفض الطلب بواسطة إدارة المستودع. السبب: ${reason}${notes ? ` (${notes})` : ''}`,
-          performedBy: 'إدارة المستودع',
-        };
-
-        const updatedOrder: Order = {
-          ...o,
-          status: 'مرفوض',
-          rejectionReason: reason,
-          rejectionNotes: notes || '',
-          activityLog: [newActivity, ...(o.activityLog || [])],
-        };
-
-        if (selectedOrderForModal?.id === orderId) {
-          setSelectedOrderForModal(updatedOrder);
-        }
-
-        return updatedOrder;
-      })
-    );
-
-    addNotification({
-      id: `notif-${Date.now()}`,
-      orderId,
-      title: `تنبيه: تم رفض الطلبية ${orderId}`,
-      message: `تم رفض الطلبية ${orderId} من قبل إدارة المستودع بسبب: ${reason}.`,
-      timestamp,
-      read: false,
-      type: 'order_rejected',
-    });
-
-    showToast(`تم تسجيل رفض الطلبية ${orderId} وتوثيق السبب ✓`, 'warning');
+    const detail = [reason, notes].filter(Boolean).join(' — ');
+    updateOrderStatus(orderId, 'مرفوض', detail || 'رفض من إدارة المستودع');
   };
 
   // Modify Order Items Handler
@@ -1239,66 +1257,104 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     showToast(`تم حفظ تعديل أصناف الطلبية ${orderId} وإعادة احتساب الإجمالي ✓`, 'success');
   };
 
-  // Admin actions: Update status
+  // Admin order transitions are committed in Supabase before the UI reports success.
   const updateOrderStatus = (orderId: string, newStatus: OrderStatus, note?: string) => {
-    const timestamp = new Date().toISOString().split('T')[0] + ' ' + new Date().toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' });
+    if (!supabase) {
+      showToast('لا يمكن تحديث حالة الطلب دون اتصال بقاعدة البيانات.', 'error');
+      return;
+    }
+    const statusMap: Record<string, string> = {
+      'تم اعتماد الطلب': 'approved',
+      'قيد التجهيز': 'processing',
+      'جاهز للتسليم': 'ready',
+      'خرج للتوصيل': 'out_for_delivery',
+      'تم التسليم': 'delivered',
+      'مرفوض': 'rejected',
+      'ملغى': 'cancelled',
+    };
+    const databaseStatus = statusMap[newStatus];
+    if (!databaseStatus) {
+      showToast('حالة الطلب غير مدعومة في قاعدة البيانات.', 'error');
+      return;
+    }
 
-    setOrders((prev) =>
-      prev.map((o) => {
-        if (o.id !== orderId) return o;
+    void Promise.resolve(supabase.rpc('admin_update_order_status', {
+      p_order_number: orderId,
+      p_status: databaseStatus,
+      p_note: note || null,
+    })).then(({ error }) => {
+      if (error) {
+        showToast('لم يتم حفظ تغيير حالة الطلب: ' + error.message, 'error');
+        return;
+      }
 
-        const updatedTimeline = (o.timeline || []).map((step) => {
-          if (step.status === newStatus) {
-            return {
-              ...step,
-              completed: true,
-              current: true,
-              timestamp,
-              actor: 'إدارة المستودع',
-              note: note || step.note,
-            };
-          }
-          return step;
-        });
-
-        const newActivity = {
-          id: `act-${Date.now()}`,
-          timestamp,
-          action: `تحديث الحالة إلى: ${newStatus}`,
-          details: note ? `تم تغيير الحالة: ${note}` : `تم تغيير حالة الطلبية من ${o.status} إلى ${newStatus}`,
-          performedBy: 'إدارة المستودع',
-        };
-
-        const updatedOrder: Order = {
-          ...o,
+      const timestamp = new Date().toLocaleString('ar-IQ');
+      setOrders((prev) => prev.map((order) => {
+        if (order.id !== orderId) return order;
+        const timeline = (order.timeline || []).map((step) => ({
+          ...step,
+          completed: step.completed || step.status === newStatus,
+          current: step.status === newStatus,
+          ...(step.status === newStatus ? { timestamp, actor: 'إدارة المستودع', note: note || step.note } : {}),
+        }));
+        const updated: Order = {
+          ...order,
           status: newStatus,
-          timeline: updatedTimeline.length > 0 ? updatedTimeline : o.timeline,
-          activityLog: [newActivity, ...(o.activityLog || [])],
+          timeline,
+          activityLog: [{
+            id: `act-${Date.now()}`,
+            timestamp,
+            action: `تحديث الحالة إلى: ${newStatus}`,
+            details: note || `تم تغيير حالة الطلبية إلى ${newStatus}`,
+            performedBy: 'إدارة المستودع',
+          }, ...(order.activityLog || [])],
         };
-
-        if (selectedOrderForModal?.id === orderId) {
-          setSelectedOrderForModal(updatedOrder);
-        }
-
-        return updatedOrder;
-      })
-    );
-
-    showToast(`تم تحديث حالة الطلبية ${orderId} إلى: ${newStatus}`, 'info');
+        if (selectedOrderForModal?.id === orderId) setSelectedOrderForModal(updated);
+        return updated;
+      }));
+      addNotification({
+        id: `notif-${Date.now()}`,
+        orderId,
+        title: newStatus === 'تم التسليم' ? `تم تسليم الطلبية ${orderId}` : `تحديث حالة الطلبية ${orderId}`,
+        message: note || `تم تحديث حالة الطلبية إلى: ${newStatus}`,
+        timestamp,
+        read: false,
+        type: newStatus === 'مرفوض' ? 'order_rejected' : newStatus === 'تم اعتماد الطلب' ? 'order_approved' : 'order_processing',
+      });
+      showToast(`تم حفظ حالة الطلبية ${orderId}: ${newStatus} ✓`, 'success');
+    }).catch((error) => {
+      showToast('تعذر تحديث الطلب: ' + (error instanceof Error ? error.message : 'خطأ غير معروف'), 'error');
+    });
   };
 
   // Simulated live new order trigger (for testing the alert flow)
   const togglePharmacyStatus = (pharmacyId: string) => {
-    setPharmacies((prev) =>
-      prev.map((p) => {
-        if (p.id === pharmacyId) {
-          const nextStatus = p.status === 'active' ? 'suspended' : 'active';
-          return { ...p, status: nextStatus };
+    if (pharmacyId.startsWith('request-')) {
+      showToast('طلبات الاعتماد تُدار من تبويب طلبات الاعتماد.', 'warning');
+      return;
+    }
+    const pharmacy = pharmacies.find((p) => p.id === pharmacyId);
+    if (!pharmacy || !supabase) {
+      showToast('تعذر العثور على حساب الصيدلية أو الاتصال بقاعدة البيانات.', 'error');
+      return;
+    }
+    const nextStatus = pharmacy.status === 'active' ? 'suspended' : 'active';
+    void supabase.from('pharmacies').update({ status: nextStatus, updated_at: new Date().toISOString() })
+      .eq('id', pharmacyId)
+      .then(({ error }) => {
+        if (error) {
+          showToast('لم يتم حفظ حالة الصيدلية: ' + error.message, 'error');
+          return;
         }
-        return p;
-      })
-    );
+        setPharmacies((prev) => prev.map((p) => p.id === pharmacyId ? { ...p, status: nextStatus } : p));
+        if (currentPharmacy?.id === pharmacyId) {
+          setCurrentPharmacy((prev) => prev ? { ...prev, status: nextStatus } : null);
+          if (nextStatus === 'suspended') setCurrentPage('/suspended');
+        }
+        showToast(nextStatus === 'active' ? 'تم تفعيل حساب الصيدلية في قاعدة البيانات ✓' : 'تم تعليق حساب الصيدلية في قاعدة البيانات ✓', 'success');
+      });
   };
+
 
 
   const updateProduct = (productId: string, updates: Partial<Product>) => {
@@ -1325,6 +1381,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       if (updates.description !== undefined) payload.description = updates.description;
       if (updates.image !== undefined) payload.image_url = updates.image;
       if (updates.price !== undefined) payload.wholesale_price = updates.price;
+      if (updates.discountPrice !== undefined) payload.discount_price = updates.discountPrice && updates.discountPrice > 0 ? updates.discountPrice : null;
       if (updates.publicPrice !== undefined) payload.public_price = updates.publicPrice;
       if (updates.minOrderQuantity !== undefined) payload.min_order_quantity = updates.minOrderQuantity;
       if (updates.isFeatured !== undefined) payload.featured = updates.isFeatured;
@@ -1418,8 +1475,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       lines.push(`   المادة الفعالة: ${item.product.scientificName}`);
       lines.push(`   المعمل: ${item.product.manufacturer}`);
       lines.push(`   الكمية: ${item.quantity} ${item.product.unit}`);
-      lines.push(`   السعر الإفرادي: ${item.product.price.toLocaleString('ar-SY')} ل.س`);
-      lines.push(`   المجموع: ${(item.product.price * item.quantity).toLocaleString('ar-SY')} ل.س`);
+      const effectivePrice = getEffectiveProductPrice(item.product);
+      lines.push(`   السعر الإفرادي: ${effectivePrice.toLocaleString('ar-SY')} ل.س`);
+      if (effectivePrice < item.product.price) lines.push(`   السعر قبل الخصم: ${item.product.price.toLocaleString('ar-SY')} ل.س`);
+      lines.push(`   المجموع: ${(effectivePrice * item.quantity).toLocaleString('ar-SY')} ل.س`);
       lines.push('');
     });
 
@@ -1481,6 +1540,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         updatePharmacyProfile,
         resetPharmacyPassword,
         approvePharmacyAccreditation,
+        changePharmacyCreditLimit,
         rejectPharmacyAccreditation,
         requestPharmacyAccreditation,
         cart,
@@ -1501,6 +1561,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         reorderOrder,
         approveOrder,
         rejectOrder,
+        recordOrderShortage,
+        resolveOrderShortage,
         modifyOrderItems,
         updateOrderStatus,
         togglePharmacyStatus,

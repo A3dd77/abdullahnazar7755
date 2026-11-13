@@ -1,4 +1,3 @@
-import { DEMO_CREDENTIALS } from '../data/mockData';
 import { PharmacyAccount, UserRole } from '../types';
 
 export interface AuthSession {
