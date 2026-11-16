@@ -96,6 +96,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'gr
   return (
     <article
       onClick={handleCardClick}
+      onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); handleCardClick(); } }}
+      role="button"
+      tabIndex={0}
+      aria-label={`عرض تفاصيل ${product.name}`}
       className={`group bg-white rounded-2xl border border-slate-200/90 hover:border-teal-600/70 shadow-2xs hover:shadow-lg transition-all duration-200 flex flex-col justify-between overflow-hidden cursor-pointer relative ${
         isBanner ? 'w-[185px] sm:w-[215px] shrink-0 snap-start' : 'w-full'
       }`}
@@ -170,6 +174,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'gr
           <p className="text-[11px] text-slate-400 font-mono mt-0.5 truncate" dir="ltr">
             {product.scientificName}
           </p>
+          <button type="button" onClick={(event) => { event.stopPropagation(); handleCardClick(); }} className="mt-1 text-[10px] font-bold text-teal-700 underline underline-offset-2">عرض تفاصيل الصنف</button>
 
           <div className="mt-1.5 flex flex-wrap items-center gap-1 text-[10px]">
             <span className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-medium">
