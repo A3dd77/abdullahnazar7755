@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   Search,
@@ -24,7 +24,6 @@ import {
   Truck,
   FileSpreadsheet,
 } from 'lucide-react';
-import { MOCK_CATEGORIES } from '../../data/mockData';
 import { ProductCard } from '../ProductCard';
 import { Product } from '../../types';
 
@@ -41,6 +40,10 @@ export const PharmacyStorePage: React.FC = () => {
 
   const [storeSearch, setStoreSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedManufacturer, setSelectedManufacturer] = useState<string>('all');
+  const promoTouchStartX = useRef<number | null>(null);
+  const handlePromoTouchStart = (event: React.TouchEvent<HTMLDivElement>) => { promoTouchStartX.current = event.changedTouches[0]?.clientX ?? null; };
+  const handlePromoTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => { const startX = promoTouchStartX.current; promoTouchStartX.current = null; if (startX === null) return; const deltaX = event.changedTouches[0].clientX - startX; if (Math.abs(deltaX) < 40) return; setCurrentPromoIndex((current) => deltaX < 0 ? (current + 1) % promoBanners.length : (current - 1 + promoBanners.length) % promoBanners.length); };
   const [bonusViewMode, setBonusViewMode] = useState<'banner' | 'grid'>('banner');
   const [featuredViewMode, setFeaturedViewMode] = useState<'banner' | 'grid'>('banner');
   const [currentPromoIndex, setCurrentPromoIndex] = useState(0);
@@ -79,12 +82,16 @@ export const PharmacyStorePage: React.FC = () => {
     },
   ];
 
+  const liveCategories = useMemo(() => Array.from(new Set(products.map((p) => (p.category || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ar')), [products]);
+  const liveManufacturers = useMemo(() => Array.from(new Set(products.map((p) => (p.manufacturer || p.brand || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ar')), [products]);
+
   // Filtered products for store search
   const filteredProducts = useMemo(() => {
     let result = products;
     if (selectedCategory !== 'all') {
       result = result.filter((p) => p.category === selectedCategory);
     }
+    if (selectedManufacturer !== 'all') result = result.filter((p) => (p.manufacturer || p.brand || '').trim() === selectedManufacturer);
     if (storeSearch.trim()) {
       const q = storeSearch.toLowerCase();
       result = result.filter(
@@ -96,17 +103,15 @@ export const PharmacyStorePage: React.FC = () => {
       );
     }
     return result;
-  }, [products, selectedCategory, storeSearch]);
+  }, [products, selectedCategory, selectedManufacturer, storeSearch]);
 
   // Curated lists
   const bonusProducts = useMemo(
     () => products.filter((p) => (p as any).hasOffer || p.minOrderQuantity >= 10).slice(0, 10),
     [products]
   );
-  const featuredMedicines = useMemo(
-    () => products.filter((p) => p.isFeatured).slice(0, 10),
-    [products]
-  );
+  const featuredMedicines = useMemo(() => { const featured = products.filter((p) => p.isFeatured); return (featured.length ? featured : products).slice(0, 10); }, [products]);
+  const homepageProducts = useMemo(() => products.slice(0, 8), [products]);
   const inStockFastDelivery = useMemo(
     () => products.filter((p) => p.stock > 150).slice(0, 10),
     [products]
@@ -121,7 +126,7 @@ export const PharmacyStorePage: React.FC = () => {
   }, [orders, currentPharmacy]);
 
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 sm:space-y-8" dir="rtl">
+    <div className="w-full min-w-0 max-w-7xl mx-auto overflow-x-clip px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 sm:space-y-8" dir="rtl">
       {/* 1. TOP WELCOME & FINANCIAL SUMMARY CARD */}
       <div className="bg-gradient-to-r from-slate-950 via-[#004e8c] to-[#0072CE] text-white rounded-2xl sm:rounded-3xl p-4 sm:p-7 shadow-lg border border-cyan-500/30">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
@@ -171,14 +176,14 @@ export const PharmacyStorePage: React.FC = () => {
       </div>
 
       {/* 2. NAHDI-INSPIRED PROMOTIONAL HERO BANNER CAROUSEL */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl shadow-md border border-slate-200">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl shadow-md border border-slate-200 touch-pan-y" onTouchStart={handlePromoTouchStart} onTouchEnd={handlePromoTouchEnd}>
         {promoBanners.map((banner, idx) => {
           if (idx !== currentPromoIndex) return null;
           const IconComponent = banner.icon;
           return (
             <div
               key={banner.id}
-              className={`bg-gradient-to-r ${banner.bgGradient} text-white p-5 sm:p-8 transition-all duration-500`}
+              className={`bg-gradient-to-r ${banner.bgGradient} text-white p-5 sm:p-8 transition-none`}
             >
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="space-y-2 max-w-2xl">
@@ -211,41 +216,7 @@ export const PharmacyStorePage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Banner Navigation & Indicators */}
-                <div className="flex sm:flex-col items-center justify-between w-full sm:w-auto gap-3 pt-2 sm:pt-0">
-                  <div className="flex items-center gap-1.5">
-                    {promoBanners.map((_, dotIdx) => (
-                      <button
-                        key={dotIdx}
-                        type="button"
-                        onClick={() => setCurrentPromoIndex(dotIdx)}
-                        className={`h-2 rounded-full transition-all cursor-pointer ${
-                          dotIdx === currentPromoIndex ? 'w-6 bg-white' : 'w-2 bg-white/40 hover:bg-white/60'
-                        }`}
-                        title={`الانتقال للشريحة ${dotIdx + 1}`}
-                      />
-                    ))}
-                  </div>
-
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setCurrentPromoIndex((prev) => (prev > 0 ? prev - 1 : promoBanners.length - 1))}
-                      className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 flex items-center justify-center cursor-pointer transition-colors"
-                      title="السابق"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setCurrentPromoIndex((prev) => (prev < promoBanners.length - 1 ? prev + 1 : 0))}
-                      className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 flex items-center justify-center cursor-pointer transition-colors"
-                      title="التالي"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
+                <span className="text-[10px] text-white/75 font-semibold self-end sm:self-center">{currentPromoIndex + 1} / {promoBanners.length} · اسحب للتنقل</span>
               </div>
             </div>
           );
@@ -295,6 +266,7 @@ export const PharmacyStorePage: React.FC = () => {
           </button>
         </div>
 
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-slate-100"><label className="block text-xs font-bold text-slate-700">عرض منتجات شركة محددة<select value={selectedManufacturer} onChange={(e) => setSelectedManufacturer(e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm font-medium"><option value="all">كل الشركات ({products.length} صنف)</option>{liveManufacturers.map((company) => <option key={company} value={company}>{company} ({products.filter((p) => (p.manufacturer || p.brand || '').trim() === company).length})</option>)}</select></label><div className="flex items-end"><button type="button" onClick={() => { setSelectedManufacturer('all'); setSelectedCategory('all'); setStoreSearch(''); }} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-xs font-bold text-slate-700">إلغاء جميع الفلاتر</button></div></div>
         {/* CATEGORIES HORIZONTAL CAROUSEL (Nahdi Style) */}
         <div className="pt-2 border-t border-slate-100">
           <div className="flex items-center justify-between mb-2">
@@ -325,20 +297,20 @@ export const PharmacyStorePage: React.FC = () => {
               <span className="text-xs block">كافة الأدوية ({products.length})</span>
             </button>
 
-            {MOCK_CATEGORIES.map((cat) => {
-              const isSelected = selectedCategory === cat.name;
+            {liveCategories.map((category) => {
+              const isSelected = selectedCategory === category;
               return (
                 <button
                   key={cat.id}
                   type="button"
-                  onClick={() => setSelectedCategory(isSelected ? 'all' : cat.name)}
+                  onClick={() => setSelectedCategory(isSelected ? 'all' : category)}
                   className={`px-3 py-2 rounded-xl border text-center transition-all shrink-0 cursor-pointer ${
                     isSelected
                       ? 'bg-teal-700 text-white border-teal-700 shadow-2xs font-bold'
                       : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200 font-medium'
                   }`}
                 >
-                  <span className="text-xs block">{cat.name} ({cat.count})</span>
+                  <span className="text-xs block">{category} ({products.filter((p) => p.category === category).length})</span>
                 </button>
               );
             })}
@@ -347,7 +319,7 @@ export const PharmacyStorePage: React.FC = () => {
       </div>
 
       {/* If Search or Category Filter Active */}
-      {(storeSearch.trim() || selectedCategory !== 'all') && (
+      {(storeSearch.trim() || selectedCategory !== 'all' || selectedManufacturer !== 'all') && (
         <section className="space-y-3 bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between">
             <h3 className="font-bold text-slate-900 text-sm sm:text-base">
@@ -358,6 +330,7 @@ export const PharmacyStorePage: React.FC = () => {
               onClick={() => {
                 setStoreSearch('');
                 setSelectedCategory('all');
+                setSelectedManufacturer('all');
               }}
               className="text-xs font-bold text-rose-600 hover:underline cursor-pointer"
             >
@@ -373,8 +346,8 @@ export const PharmacyStorePage: React.FC = () => {
         </section>
       )}
 
-      {/* 4. WHOLESALE OFFERS & BONUS DEALS (BANNER-STYLE CAROUSEL AS REQUESTED) */}
-      <section className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-xs space-y-3 sm:space-y-4">
+      {/* 4. WHOLESALE OFFERS & BONUS DEALS */}
+      {bonusProducts.length > 0 && <section className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-xs space-y-3 sm:space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <div className="flex items-center gap-1.5">
@@ -443,7 +416,7 @@ export const PharmacyStorePage: React.FC = () => {
             ))}
           </div>
         )}
-      </section>
+      </section>}
 
       {/* 5. TOP ORDERED MEDICINES IN PHARMACIES (BANNER CAROUSEL) */}
       <section className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-xs space-y-3 sm:space-y-4">
@@ -451,13 +424,13 @@ export const PharmacyStorePage: React.FC = () => {
           <div>
             <div className="flex items-center gap-1.5">
               <span className="px-2 py-0.5 rounded-md bg-teal-100 text-teal-900 text-[10px] font-bold">
-                الأكثر طلباً
+                {products.some((p) => p.isFeatured) ? 'الأكثر طلباً' : 'أصناف من المستودع'}
               </span>
               <span className="text-slate-400 text-[11px] hidden sm:inline">أصناف دوائية عالية التداول</span>
             </div>
             <h3 className="font-black text-slate-900 text-base sm:text-xl mt-0.5 flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-teal-600" />
-              <span>الأصناف الأكثر طلباً في الصيدليات</span>
+              <span>{products.some((p) => p.isFeatured) ? 'الأصناف الأكثر طلباً في الصيدليات' : 'أدوية متاحة من المستودع'}</span>
             </h3>
           </div>
 
@@ -516,6 +489,8 @@ export const PharmacyStorePage: React.FC = () => {
           </div>
         )}
       </section>
+
+      {homepageProducts.length > 0 && <section className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-xs space-y-4"><div className="flex items-center justify-between gap-3"><div><span className="text-[10px] font-bold text-teal-700">كتالوج المستودع</span><h2 className="text-base sm:text-xl font-black text-slate-900">تصفح الأدوية المتاحة</h2><p className="text-[11px] text-slate-500 mt-1">أصناف فعلية من قائمة المستودع</p></div><button type="button" onClick={() => setCurrentPage('/store/products')} className="shrink-0 text-xs font-bold text-teal-700">عرض جميع الأدوية ←</button></div><div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">{homepageProducts.map((product) => <ProductCard key={product.id} product={product} variant="grid" />)}</div></section>}
 
       {/* 6. FAST RE-ORDER FROM PREVIOUS ORDERS */}
       {myRecentOrders.length > 0 && (
