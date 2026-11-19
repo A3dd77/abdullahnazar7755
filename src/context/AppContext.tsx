@@ -221,10 +221,21 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setNotifications((prev) =>
       prev.map((n) => (n.id === id ? { ...n, read: true } : n))
     );
+    if (supabase && currentPharmacy?.id) {
+      void supabase.from('pharmacy_notifications')
+        .update({ is_read: true })
+        .eq('id', id)
+        .eq('pharmacy_id', currentPharmacy.id);
+    }
   };
 
   const clearAllNotifications = () => {
     setNotifications([]);
+    if (supabase && currentPharmacy?.id) {
+      void supabase.from('pharmacy_notifications')
+        .delete()
+        .eq('pharmacy_id', currentPharmacy.id);
+    }
   };
 
   const addNotification = (notif: InAppNotification) => {
@@ -603,6 +614,27 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           setCurrentPharmacy(mapped);
           setPharmacies([mapped]);
           setCurrentPage(pharmacy.status === 'active' ? '/store' : pharmacy.status === 'pending' ? '/pending-approval' : '/suspended');
+
+          // Load durable notifications for this pharmacy from the shared database.
+          const { data: notificationRows, error: notificationError } = await supabase
+            .from('pharmacy_notifications')
+            .select('id,order_number,title,message,type,is_read,created_at')
+            .eq('pharmacy_id', pharmacy.id)
+            .order('created_at', { ascending: false })
+            .limit(50);
+          if (notificationError) {
+            showToast('تعذر تحميل إشعارات الصيدلية: ' + notificationError.message, 'error');
+          } else if (alive) {
+            setNotifications((notificationRows || []).map((row: any) => ({
+              id: row.id,
+              orderId: row.order_number || undefined,
+              title: row.title,
+              message: row.message,
+              timestamp: new Date(row.created_at).toLocaleString('ar-SY'),
+              read: Boolean(row.is_read),
+              type: row.type as InAppNotification['type'],
+            })));
+          }
         }
       }
 
@@ -655,6 +687,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => void hydrate())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'pharmacies' }, () => void hydrate())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'pharmacy_accreditation_requests' }, () => void hydrate())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'pharmacy_notifications' }, () => void hydrate())
       .subscribe();
 
     return () => {
