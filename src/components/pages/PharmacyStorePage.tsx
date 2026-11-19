@@ -301,7 +301,7 @@ export const PharmacyStorePage: React.FC = () => {
               const isSelected = selectedCategory === category;
               return (
                 <button
-                  key={cat.id}
+                  key={category}
                   type="button"
                   onClick={() => setSelectedCategory(isSelected ? 'all' : category)}
                   className={`px-3 py-2 rounded-xl border text-center transition-all shrink-0 cursor-pointer ${
