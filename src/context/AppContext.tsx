@@ -491,7 +491,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         .order('name');
 
       if (alive && productRows) {
-        setProducts(productRows.map((p: any) => ({
+        setProducts(productRows.map((p: any) => {
+          // Supabase returns a single object for one-to-one relations and an array for one-to-many.
+          const inventoryRow = Array.isArray(p.inventory) ? p.inventory[0] : p.inventory;
+          const availableQty = Number(inventoryRow?.available_qty ?? 0);
+          const reservedQty = Number(inventoryRow?.reserved_qty ?? 0);
+          return ({
           id: p.id,
           name: p.name,
           scientificName: p.scientific_name || '',
@@ -505,7 +510,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           price: Number(p.wholesale_price || 0),
           discountPrice: p.discount_price == null ? null : Number(p.discount_price),
           publicPrice: p.public_price == null ? undefined : Number(p.public_price),
-          stock: Math.max(0, Number((p.inventory?.[0]?.available_qty || 0) - (p.inventory?.[0]?.reserved_qty || 0))),
+          stock: Math.max(0, availableQty - reservedQty),
           unit: p.unit || 'علبة',
           minOrderQuantity: Number(p.min_order_quantity || 1),
           storage: '',
@@ -515,7 +520,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           tags: Array.isArray(p.tags) ? p.tags : [],
           image: p.image_url || '',
           hasOffer: false,
-        })));
+          });
+        }));
       }
 
       const { data: sessionData } = await supabase.auth.getSession();
