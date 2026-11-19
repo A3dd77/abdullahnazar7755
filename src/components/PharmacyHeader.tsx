@@ -52,7 +52,7 @@ export const PharmacyHeader: React.FC = () => {
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-2xs select-none" dir="rtl">
       {/* Main Pharmacy B2B Header */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-20 gap-4">
+        <div className="flex items-center justify-between h-16 gap-3">
           {/* Logo & Store Identity */}
           <div className="flex items-center gap-6 shrink-0">
             <button
@@ -138,7 +138,7 @@ export const PharmacyHeader: React.FC = () => {
           </nav>
 
           {/* Right Action Icons (Notifications + Cart + Account) */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             {/* In-app notifications */}
             <NotificationDropdown />
 
@@ -146,7 +146,7 @@ export const PharmacyHeader: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('/store/cart')}
-              className="relative p-2.5 rounded-xl bg-slate-100 hover:bg-sky-50 hover:text-sky-800 text-slate-700 transition-colors flex items-center gap-2 cursor-pointer"
+              className="relative p-2 rounded-xl bg-slate-100 hover:bg-sky-50 hover:text-sky-800 text-slate-700 transition-colors flex items-center gap-2 cursor-pointer"
               title="شاشة سلة طلبيات الجملة"
             >
               <ShoppingCart className="w-5 h-5 text-sky-600" />
@@ -165,9 +165,9 @@ export const PharmacyHeader: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setAccountDropdownOpen(!accountDropdownOpen)}
-                className="flex items-center gap-2 p-1.5 sm:px-3 sm:py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition-colors text-right cursor-pointer"
+                className="flex items-center gap-1.5 p-1 sm:px-2.5 sm:py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition-colors text-right cursor-pointer"
               >
-                <div className="w-8 h-8 rounded-lg bg-sky-100 text-sky-800 flex items-center justify-center font-bold text-xs shrink-0">
+                <div className="w-7 h-7 rounded-lg bg-sky-100 text-sky-800 flex items-center justify-center font-bold text-xs shrink-0">
                   <User className="w-4 h-4" />
                 </div>
                 <div className="hidden sm:block text-right">
