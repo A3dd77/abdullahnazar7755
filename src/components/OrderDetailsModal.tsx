@@ -132,6 +132,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({ order, onC
     setShowRejectionModal(false);
   };
 
+  const isAdmin = userRole === 'admin';
   const canCancelApprovedOrder = isAdmin && ['تم اعتماد الطلب', 'قيد التجهيز', 'جاهز للتسليم', 'خرج للتوصيل'].includes(order.status);
   const handleCancelApprovedOrder = () => {
     const reason = window.prompt('اكتب سبب إلغاء الطلبية المعتمدة:');
@@ -165,7 +166,6 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({ order, onC
     setShowOfficialPrintSheet(true);
   };
 
-  const isAdmin = userRole === 'admin';
   const canModifyOrApprove = isAdmin && (order.status === 'قيد المراجعة' || order.status === 'بانتظار تعديل الصيدلية');
   const canRecordShortage = isAdmin && ['تم اعتماد الطلب','تمت الموافقة والتصدير','قيد التجهيز'].includes(order.status);
   const openShortage = () => {
