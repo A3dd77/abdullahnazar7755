@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { OrderStatus, PharmacyAccount, Product } from '../../types';
 import { StatusBadge } from '../StatusBadge';
+import { AdminOrderReports } from '../AdminOrderReports';
 import { NewmaxLogo } from '../NewmaxLogo';
 import { MOCK_CATEGORIES, WAREHOUSE_CONFIG } from '../../data/mockData';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
@@ -896,6 +897,8 @@ export const AdminDashboard: React.FC = () => {
                   </p>
                 </div>
               </div>
+
+              <AdminOrderReports />
 
               {/* Filters */}
               <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 text-xs">
