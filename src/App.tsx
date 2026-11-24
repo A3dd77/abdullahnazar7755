@@ -203,7 +203,7 @@ const AppContent: React.FC = () => {
       {userRole === 'pharmacy' && currentPharmacy?.status === 'active' && <MobileBottomNav />}
 
       {/* Role-Specific Footer */}
-      {userRole === 'visitor' && <Footer />}
+      {userRole !== 'admin' && userRole !== 'pharmacy' && <Footer />}
     </div>
   );
 };
