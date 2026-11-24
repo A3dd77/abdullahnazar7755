@@ -14,6 +14,7 @@ export const ProductsPage: React.FC = () => {
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [availabilityFilter, setAvailabilityFilter] = useState<'all' | 'in_stock' | 'low_stock'>('all');
   const [sortBy, setSortBy] = useState<'default' | 'price_asc' | 'price_desc' | 'name'>('default');
+  const [visibleCount, setVisibleCount] = useState(24);
 
   // Extract unique manufacturers
   const manufacturers = useMemo(() => {
@@ -74,6 +75,9 @@ export const ProductsPage: React.FC = () => {
         return 0;
       });
   }, [products, searchQuery, selectedCategory, selectedManufacturer, selectedBrand, availabilityFilter, sortBy]);
+
+  // Render a manageable first batch instead of mounting the entire catalog at once.
+  const visibleProducts = useMemo(() => filteredProducts.slice(0, visibleCount), [filteredProducts, visibleCount]);
 
   const resetFilters = () => {
     setSearchQuery('');
@@ -239,7 +243,7 @@ export const ProductsPage: React.FC = () => {
         {/* Results Counter & Reset */}
         <div className="flex items-center justify-between text-xs text-slate-500 pt-2">
           <span>
-            يتم عرض <strong className="text-slate-900">{filteredProducts.length}</strong> صنف صيدلاني
+            يتم عرض <strong className="text-slate-900">{Math.min(visibleCount, filteredProducts.length)}</strong> من <strong className="text-slate-900">{filteredProducts.length}</strong> صنف صيدلاني
           </span>
           {(searchQuery || selectedCategory !== 'all' || selectedManufacturer !== 'all' || selectedBrand !== 'all' || availabilityFilter !== 'all' || sortBy !== 'default') && (
             <button
@@ -272,7 +276,7 @@ export const ProductsPage: React.FC = () => {
       {/* Product Grid (2-columns on mobile, responsive for handhelds) */}
       {filteredProducts.length > 0 ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
-          {filteredProducts.map((product) => (
+          {visibleProducts.map((product) => (
             <div key={product.id} className="space-y-2">
               <ProductCard product={product} variant="grid" />
               <button type="button" onClick={() => setCompareIds((prev) => prev.includes(product.id) ? prev.filter((id) => id !== product.id) : prev.length < 3 ? [...prev, product.id] : prev)} className={`w-full rounded-xl border px-3 py-2 text-xs font-bold flex items-center justify-center gap-2 transition-colors ${compareIds.includes(product.id) ? 'bg-teal-700 border-teal-700 text-white' : 'bg-white border-slate-200 text-slate-700 hover:border-teal-500'}`}>
@@ -294,6 +298,18 @@ export const ProductsPage: React.FC = () => {
             className="mt-4 px-4 py-2 rounded-xl bg-teal-700 text-white font-bold text-xs hover:bg-teal-800 transition-colors"
           >
             عرض كافة المنتجات
+          </button>
+        </div>
+      )}
+
+      {filteredProducts.length > visibleCount && (
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => setVisibleCount((count) => count + 24)}
+            className="px-6 py-3 rounded-xl bg-white border border-teal-200 text-teal-800 text-sm font-bold hover:bg-teal-50 transition-colors"
+          >
+            عرض 24 صنفاً إضافياً ({filteredProducts.length - visibleCount} متبقٍ)
           </button>
         </div>
       )}
