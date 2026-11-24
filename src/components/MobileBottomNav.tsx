@@ -63,10 +63,10 @@ export const MobileBottomNav: React.FC = () => {
 
   return (
     <nav
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 shadow-lg select-none"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-1.5 pt-1 pb-[calc(4px+env(safe-area-inset-bottom))] shadow-lg select-none"
       dir="rtl"
     >
-      <div className="flex items-center justify-around">
+      <div className="flex items-center justify-around min-h-10">
         {navItems.map((item) => {
           const Icon = item.icon;
           return (
@@ -74,7 +74,7 @@ export const MobileBottomNav: React.FC = () => {
               key={item.id}
               type="button"
               onClick={item.onClick}
-              className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all relative ${
+              className={`flex flex-col items-center justify-center py-0.5 px-1.5 rounded-lg transition-all relative ${
                 item.isActive
                   ? 'text-teal-800 font-bold'
                   : 'text-slate-500 hover:text-slate-900 font-medium'
@@ -82,7 +82,7 @@ export const MobileBottomNav: React.FC = () => {
             >
               <div className="relative">
                 <Icon
-                  className={`w-5 h-5 ${
+                  className={`w-[18px] h-[18px] ${
                     item.highlight ? 'text-amber-600' : ''
                   }`}
                 />
@@ -92,7 +92,7 @@ export const MobileBottomNav: React.FC = () => {
                   </span>
                 )}
               </div>
-              <span className="text-[10px] mt-0.5 whitespace-nowrap">{item.label}</span>
+              <span className="text-[9px] mt-0.5 whitespace-nowrap">{item.label}</span>
               {item.isActive && (
                 <span className="w-1 h-1 rounded-full bg-teal-600 mt-0.5" />
               )}
