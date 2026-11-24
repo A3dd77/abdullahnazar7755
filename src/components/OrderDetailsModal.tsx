@@ -24,7 +24,8 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({ order, onC
     modifyOrderItems, 
     reorderOrder,
     showToast,
-    recordOrderShortage
+    recordOrderShortage,
+    updateOrderStatus
   } = useApp();
 
   // Sub-modal states
@@ -129,6 +130,17 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({ order, onC
     }
     rejectOrder(order.id, rejectionReason, customRejectionNotes);
     setShowRejectionModal(false);
+  };
+
+  const canCancelApprovedOrder = isAdmin && ['تم اعتماد الطلب', 'قيد التجهيز', 'جاهز للتسليم', 'خرج للتوصيل'].includes(order.status);
+  const handleCancelApprovedOrder = () => {
+    const reason = window.prompt('اكتب سبب إلغاء الطلبية المعتمدة:');
+    if (!reason || !reason.trim()) {
+      showToast('يجب كتابة سبب الإلغاء حتى يتم حفظه في سجل الطلب.', 'warning');
+      return;
+    }
+    if (!window.confirm('هل أنت متأكد من إلغاء هذه الطلبية؟ سيتم تحرير الكميات المحجوزة وتسجيل السبب.')) return;
+    updateOrderStatus(order.id, 'ملغى', reason.trim());
   };
 
   // WhatsApp formatted string
@@ -324,6 +336,17 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({ order, onC
                   <MessageCircle className="w-4 h-4 text-emerald-600" />
                   <span>تواصل WhatsApp</span>
                 </button>
+
+                {canCancelApprovedOrder && (
+                  <button
+                    type="button"
+                    onClick={handleCancelApprovedOrder}
+                    className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-colors"
+                  >
+                    <XCircle className="w-4 h-4" />
+                    <span>إلغاء الطلب المعتمد</span>
+                  </button>
+                )}
 
                 <a
                   href={`tel:${order.phone || pharmacy?.phone}`}
