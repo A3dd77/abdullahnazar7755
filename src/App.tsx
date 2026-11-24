@@ -157,7 +157,7 @@ const AppContent: React.FC = () => {
 
   return (
     <div
-      className="min-h-screen flex flex-col bg-slate-100/70 text-slate-900 font-sans selection:bg-teal-500 selection:text-white pb-14 md:pb-0"
+      className="min-h-screen flex flex-col bg-slate-100/70 text-slate-900 font-sans selection:bg-teal-500 selection:text-white pb-12 md:pb-0"
       dir="rtl"
     >
       {/* Role-Specific Header */}
@@ -203,7 +203,7 @@ const AppContent: React.FC = () => {
       {userRole === 'pharmacy' && currentPharmacy?.status === 'active' && <MobileBottomNav />}
 
       {/* Role-Specific Footer */}
-      {userRole !== 'admin' && <Footer />}
+      {userRole === 'visitor' && <Footer />}
     </div>
   );
 };
