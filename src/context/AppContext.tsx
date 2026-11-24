@@ -495,11 +495,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     let alive = true;
 
     const hydrate = async () => {
-      const { data: productRows } = await supabase
-        .from('products')
-        .select('id,name,scientific_name,category,manufacturer,brand,brand_image_url,form,strength,package_size,wholesale_price,discount_price,public_price,unit,min_order_quantity,barcode,description,featured,tags,image_url,inventory(available_qty,reserved_qty)')
-        .eq('active', true)
-        .order('name');
+      // Start catalog and auth-session requests together so the initial screen
+      // does not wait for the product catalog before resolving the signed-in role.
+      const [productResult, sessionResult] = await Promise.all([
+        supabase
+          .from('products')
+          .select('id,name,scientific_name,category,manufacturer,brand,brand_image_url,form,strength,package_size,wholesale_price,discount_price,public_price,unit,min_order_quantity,barcode,description,featured,tags,image_url,inventory(available_qty,reserved_qty)')
+          .eq('active', true)
+          .order('name'),
+        supabase.auth.getSession(),
+      ]);
+      const productRows = productResult.data;
 
       if (alive && productRows) {
         setProducts(productRows.map((p: any) => {
@@ -535,7 +541,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         }));
       }
 
-      const { data: sessionData } = await supabase.auth.getSession();
+      const sessionData = sessionResult.data;
       const user = sessionData.session?.user;
       if (!user || !alive) {
         if (alive) {
