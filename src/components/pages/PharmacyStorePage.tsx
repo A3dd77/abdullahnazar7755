@@ -82,24 +82,41 @@ export const PharmacyStorePage: React.FC = () => {
     },
   ];
 
-  const liveCategories = useMemo(() => Array.from(new Set(products.map((p) => (p.category || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ar')), [products]);
-  const liveManufacturers = useMemo(() => Array.from(new Set(products.map((p) => (p.manufacturer || p.brand || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ar')), [products]);
+  // Product data can contain optional fields (especially for older/imported items).
+  // Normalize values before string operations so typing in search never crashes the page.
+  const asSearchText = (value: unknown): string =>
+    String(value ?? '').trim().toLocaleLowerCase();
 
-  // Filtered products for store search
+  const liveCategories = useMemo(
+    () => Array.from(new Set(products.map((p) => String(p?.category ?? '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ar')),
+    [products]
+  );
+  const liveManufacturers = useMemo(
+    () => Array.from(new Set(products.map((p) => String(p?.manufacturer ?? p?.brand ?? '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ar')),
+    [products]
+  );
+
+  // Filtered products for store search. Missing scientific names, codes, or
+  // manufacturer values are treated as empty strings instead of throwing.
   const filteredProducts = useMemo(() => {
-    let result = products;
+    let result = products.filter(Boolean);
     if (selectedCategory !== 'all') {
-      result = result.filter((p) => p.category === selectedCategory);
+      result = result.filter((p) => String(p.category ?? '').trim() === selectedCategory);
     }
-    if (selectedManufacturer !== 'all') result = result.filter((p) => (p.manufacturer || p.brand || '').trim() === selectedManufacturer);
-    if (storeSearch.trim()) {
-      const q = storeSearch.toLowerCase();
-      result = result.filter(
-        (p) =>
-          p.name.toLowerCase().includes(q) ||
-          p.scientificName.toLowerCase().includes(q) ||
-          p.alAmeenCode.toLowerCase().includes(q) ||
-          p.manufacturer.toLowerCase().includes(q)
+    if (selectedManufacturer !== 'all') {
+      result = result.filter((p) => String(p.manufacturer ?? p.brand ?? '').trim() === selectedManufacturer);
+    }
+    const q = asSearchText(storeSearch);
+    if (q) {
+      result = result.filter((p) =>
+        [
+          p.name,
+          p.scientificName,
+          p.alAmeenCode,
+          p.manufacturer,
+          p.brand,
+          p.category,
+        ].some((value) => asSearchText(value).includes(q))
       );
     }
     return result;
