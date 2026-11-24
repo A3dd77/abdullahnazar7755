@@ -4,25 +4,25 @@ import { VisitorHeader } from './components/VisitorHeader';
 import { PharmacyHeader } from './components/PharmacyHeader';
 import { AdminHeader } from './components/AdminHeader';
 import { Footer } from './components/Footer';
-import { ProductDetailsModal } from './components/ProductDetailsModal';
-import { OrderDetailsModal } from './components/OrderDetailsModal';
+const ProductDetailsModal = React.lazy(() => import('./components/ProductDetailsModal').then((module) => ({ default: module.ProductDetailsModal })));
+const OrderDetailsModal = React.lazy(() => import('./components/OrderDetailsModal').then((module) => ({ default: module.OrderDetailsModal })));
 import { NewOrderAlertBanner } from './components/NewOrderAlertBanner';
 
 // Pages
-import { VisitorLandingPage } from './components/pages/VisitorLandingPage';
-import { PharmacyStorePage } from './components/pages/PharmacyStorePage';
-import { ApplyPage } from './components/pages/ApplyPage';
-import { AccessDeniedPage } from './components/pages/AccessDeniedPage';
-import { ProductsPage } from './components/pages/ProductsPage';
-import { QuickOrderPage } from './components/pages/QuickOrderPage';
-import { CartPage } from './components/pages/CartPage';
-import { CheckoutPage } from './components/pages/CheckoutPage';
-import { OrderConfirmationPage } from './components/pages/OrderConfirmationPage';
-import { LoginPage } from './components/pages/LoginPage';
-import { PharmacyProfilePage } from './components/pages/PharmacyProfilePage';
-import { OrdersPage } from './components/pages/OrdersPage';
-import { InvoicesPage } from './components/pages/InvoicesPage';
-import { ContactPage } from './components/pages/ContactPage';
+const VisitorLandingPage = React.lazy(() => import('./components/pages/VisitorLandingPage').then((module) => ({ default: module.VisitorLandingPage })));
+const PharmacyStorePage = React.lazy(() => import('./components/pages/PharmacyStorePage').then((module) => ({ default: module.PharmacyStorePage })));
+const ApplyPage = React.lazy(() => import('./components/pages/ApplyPage').then((module) => ({ default: module.ApplyPage })));
+const AccessDeniedPage = React.lazy(() => import('./components/pages/AccessDeniedPage').then((module) => ({ default: module.AccessDeniedPage })));
+const ProductsPage = React.lazy(() => import('./components/pages/ProductsPage').then((module) => ({ default: module.ProductsPage })));
+const QuickOrderPage = React.lazy(() => import('./components/pages/QuickOrderPage').then((module) => ({ default: module.QuickOrderPage })));
+const CartPage = React.lazy(() => import('./components/pages/CartPage').then((module) => ({ default: module.CartPage })));
+const CheckoutPage = React.lazy(() => import('./components/pages/CheckoutPage').then((module) => ({ default: module.CheckoutPage })));
+const OrderConfirmationPage = React.lazy(() => import('./components/pages/OrderConfirmationPage').then((module) => ({ default: module.OrderConfirmationPage })));
+const LoginPage = React.lazy(() => import('./components/pages/LoginPage').then((module) => ({ default: module.LoginPage })));
+const PharmacyProfilePage = React.lazy(() => import('./components/pages/PharmacyProfilePage').then((module) => ({ default: module.PharmacyProfilePage })));
+const OrdersPage = React.lazy(() => import('./components/pages/OrdersPage').then((module) => ({ default: module.OrdersPage })));
+const InvoicesPage = React.lazy(() => import('./components/pages/InvoicesPage').then((module) => ({ default: module.InvoicesPage })));
+const ContactPage = React.lazy(() => import('./components/pages/ContactPage').then((module) => ({ default: module.ContactPage })));
 const AdminDashboard = React.lazy(() => import('./components/pages/AdminDashboard').then((module) => ({ default: module.AdminDashboard })));
 
 // Overlays & Utilities
@@ -172,22 +172,22 @@ const AppContent: React.FC = () => {
 
       {/* Product Detail Modal (Only if product selected) */}
       {selectedProduct && (
-        <ProductDetailsModal
+        <React.Suspense fallback={null}><ProductDetailsModal
           product={selectedProduct}
           onClose={() => {
             setSelectedProduct(null);
             setIsProductSpecEditMode(false);
           }}
           initialEditMode={isProductSpecEditMode}
-        />
+        /></React.Suspense>
       )}
 
       {/* Full Order Contents & Management Modal */}
       {selectedOrderForModal && (
-        <OrderDetailsModal
+        <React.Suspense fallback={null}><OrderDetailsModal
           order={selectedOrderForModal}
           onClose={closeOrderDetails}
-        />
+        /></React.Suspense>
       )}
 
       {/* Real-time Order Alert Banner for Admin */}
