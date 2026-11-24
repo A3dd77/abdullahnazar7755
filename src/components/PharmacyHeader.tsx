@@ -51,16 +51,16 @@ export const PharmacyHeader: React.FC = () => {
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-2xs select-none" dir="rtl">
       {/* Main Pharmacy B2B Header */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 gap-3">
+      <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-14 sm:h-16 gap-2 sm:gap-3">
           {/* Logo & Store Identity */}
-          <div className="flex items-center gap-6 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-4 shrink-0 min-w-0">
             <button
               type="button"
               onClick={() => navigate('/store')}
               className="text-right cursor-pointer focus:outline-none flex items-center gap-2"
             >
-              <NewmaxLogo size="md" />
+              <NewmaxLogo size="sm" />
             </button>
           </div>
 
@@ -138,7 +138,7 @@ export const PharmacyHeader: React.FC = () => {
           </nav>
 
           {/* Right Action Icons (Notifications + Cart + Account) */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             {/* In-app notifications */}
             <NotificationDropdown />
 
@@ -146,10 +146,10 @@ export const PharmacyHeader: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('/store/cart')}
-              className="relative p-2 rounded-xl bg-slate-100 hover:bg-sky-50 hover:text-sky-800 text-slate-700 transition-colors flex items-center gap-2 cursor-pointer"
+              className="relative p-1.5 sm:p-2 rounded-xl bg-slate-100 hover:bg-sky-50 hover:text-sky-800 text-slate-700 transition-colors flex items-center gap-2 cursor-pointer"
               title="شاشة سلة طلبيات الجملة"
             >
-              <ShoppingCart className="w-5 h-5 text-sky-600" />
+              <ShoppingCart className="w-[18px] h-[18px] sm:w-5 sm:h-5 text-sky-600" />
               {cartTotalCount > 0 && (
                 <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 bg-amber-500 text-slate-950 text-[11px] font-black rounded-full flex items-center justify-center shadow-xs">
                   {cartTotalCount}
@@ -167,8 +167,8 @@ export const PharmacyHeader: React.FC = () => {
                 onClick={() => setAccountDropdownOpen(!accountDropdownOpen)}
                 className="flex items-center gap-1.5 p-1 sm:px-2.5 sm:py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition-colors text-right cursor-pointer"
               >
-                <div className="w-7 h-7 rounded-lg bg-sky-100 text-sky-800 flex items-center justify-center font-bold text-xs shrink-0">
-                  <User className="w-4 h-4" />
+                <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-sky-100 text-sky-800 flex items-center justify-center font-bold text-xs shrink-0">
+                  <User className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </div>
                 <div className="hidden sm:block text-right">
                   <div className="text-xs font-bold text-slate-900 line-clamp-1">
