@@ -1358,7 +1358,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         message: note || `تم تحديث حالة الطلبية إلى: ${newStatus}`,
         timestamp,
         read: false,
-        type: newStatus === 'مرفوض' ? 'order_rejected' : newStatus === 'تم اعتماد الطلب' ? 'order_approved' : 'order_processing',
+        type: (newStatus === 'مرفوض' || newStatus === 'ملغى') ? 'order_rejected' : newStatus === 'تم اعتماد الطلب' ? 'order_approved' : 'order_processing',
       });
       showToast(`تم حفظ حالة الطلبية ${orderId}: ${newStatus} ✓`, 'success');
     }).catch((error) => {
