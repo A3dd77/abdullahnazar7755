@@ -497,7 +497,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const hydrate = async () => {
       const { data: productRows } = await supabase
         .from('products')
-        .select('*, inventory(available_qty,reserved_qty)')
+        .select('id,name,scientific_name,category,manufacturer,brand,brand_image_url,form,strength,package_size,wholesale_price,discount_price,public_price,unit,min_order_quantity,barcode,description,featured,tags,image_url,inventory(available_qty,reserved_qty)')
         .eq('active', true)
         .order('name');
 
@@ -553,6 +553,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setCurrentPage('home');
         return;
       }
+      let activePharmacyId: string | null = null;
+
       if (profile?.role === 'admin') {
         setUserRole('admin');
         setCurrentPage('/admin');
@@ -593,6 +595,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           .eq('profile_id', user.id)
           .maybeSingle();
         if (pharmacy && alive) {
+          activePharmacyId = pharmacy.id;
           const credit = pharmacy.credit_accounts?.[0];
           const mapped = {
             id: pharmacy.id,
@@ -638,10 +641,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         }
       }
 
-      const { data: orderRows } = await supabase
+      let orderQuery = supabase
         .from('orders')
-        .select('*, order_items(*, products(name,scientific_name,manufacturer,unit)), pharmacies(name,pharmacist_name,customer_code,phone,address,city)')
+        .select('id,order_number,pharmacy_id,created_at,subtotal,total,discount,delivery_fee,status,order_items(id,product_id,approved_qty,requested_qty,unit_price,bonus_qty,subtotal,products(name,scientific_name,manufacturer,unit)),pharmacies(name,pharmacist_name,customer_code,phone,address,city)')
         .order('created_at', { ascending: false });
+
+      // Pharmacy sessions only need their own order history; the warehouse admin
+      // retains the full dataset for reporting and order management.
+      if (profile.role === 'pharmacy') {
+        orderQuery = orderQuery.eq('pharmacy_id', activePharmacyId || user.id);
+      }
+
+      const { data: orderRows } = await orderQuery;
 
       if (alive && orderRows) {
         const mappedOrders = orderRows.map((o: any) => ({
@@ -687,7 +698,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => void hydrate())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'pharmacies' }, () => void hydrate())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'pharmacy_accreditation_requests' }, () => void hydrate())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'pharmacy_notifications' }, () => void hydrate())
       .subscribe();
 
     return () => {
