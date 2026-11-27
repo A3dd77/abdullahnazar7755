@@ -227,6 +227,7 @@ export interface WarehouseConfig {
   logoType?: 'default' | 'image' | 'text' | 'custom';
   licenseNumber: string;
   phone: string;
+  phones: string[];
   whatsapp: string;
   email: string;
   address: string;
