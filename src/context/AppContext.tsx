@@ -12,18 +12,13 @@ import {
   AccreditationRequirement,
   WarehouseConfig,
 } from '../types';
-const DEFAULT_WAREHOUSE_CONFIG: WarehouseConfig = {
-  name: 'NEWMAX',
-  subtitle: 'منصة التوريد الدوائي بالجملة',
-  licenseNumber: '',
-  phone: '',
-  whatsapp: '',
-  email: '',
-  address: '',
-  city: '',
-  workingHours: '',
-};
+import { WAREHOUSE_CONFIG } from '../data/mockData';
 import { supabase } from '../lib/supabase';
+
+const DEFAULT_WAREHOUSE_CONFIG: WarehouseConfig = {
+  ...WAREHOUSE_CONFIG,
+  allowWhatsAppDirectOrder: false,
+};
 
 export type PageView =
   | 'home'
@@ -401,7 +396,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [warehouseConfig, setWarehouseConfig] = useState<WarehouseConfig>(() => {
     try {
       const saved = localStorage.getItem('newmax_warehouse_config_v2');
-      if (saved) return JSON.parse(saved);
+      if (saved) return {
+        ...DEFAULT_WAREHOUSE_CONFIG,
+        ...JSON.parse(saved),
+        phone: WAREHOUSE_CONFIG.phone,
+        phones: WAREHOUSE_CONFIG.phones,
+        whatsapp: '',
+        email: '',
+        address: WAREHOUSE_CONFIG.address,
+        city: WAREHOUSE_CONFIG.city,
+        allowWhatsAppDirectOrder: false,
+      };
     } catch {
       // ignore
     }
@@ -444,7 +449,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   useEffect(() => {
     if (!supabase) return;
     void supabase.from('site_settings').select('value').eq('key','warehouse_public').maybeSingle().then(({data}) => {
-      if (data?.value) setWarehouseConfig((prev) => ({ ...prev, ...(data.value as Partial<WarehouseConfig>) }));
+      if (data?.value) setWarehouseConfig((prev) => ({
+        ...prev,
+        ...(data.value as Partial<WarehouseConfig>),
+        phone: WAREHOUSE_CONFIG.phone,
+        phones: WAREHOUSE_CONFIG.phones,
+        whatsapp: '',
+        email: '',
+        address: WAREHOUSE_CONFIG.address,
+        city: WAREHOUSE_CONFIG.city,
+        allowWhatsAppDirectOrder: false,
+      }));
     });
   }, []);
 
