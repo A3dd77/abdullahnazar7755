@@ -4,11 +4,12 @@ export const WAREHOUSE_CONFIG: WarehouseConfig = {
   name: 'NEWMАX',
   subtitle: 'MEDICINES AND COSMETIC | منصة التوريد الدوائي بالجملة',
   licenseNumber: 'ترخيص وزارة الصحة رقم 742 / مستودع توريد دوائي ومستحضرات تجميل',
-  phone: '+963 11 234 5678',
-  whatsapp: '+963987654321', // Configurable WhatsApp ordering number
-  email: 'orders@newmax.demo',
-  address: 'دمشق، المنطقة الصناعية - مجمع المستودعات الدوائية الحديثة',
-  city: 'دمشق، الجمهورية العربية السورية',
+  phone: '+963 13 2400 361',
+  phones: ['+963 13 3044', '+963 13 2400 361', '+963 13 2400 362', '+963 938 996 996', '+963 935 909 696'],
+  whatsapp: '',
+  email: '',
+  address: 'حي تشرين',
+  city: 'حماة، سوريا',
   workingHours: 'السبت - الخميس: 08:00 صباحاً - 06:00 مساءً (الجمعة عطلة المستودع)',
 };
 
