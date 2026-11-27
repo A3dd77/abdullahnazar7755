@@ -87,7 +87,7 @@ export const ContactPage: React.FC = () => {
                 <MapPin className="w-5 h-5 text-teal-700 shrink-0 mt-0.5" />
                 <div>
                   <span className="font-bold text-slate-900 block mb-0.5">العنوان الجغرافي:</span>
-                  <span className="text-slate-600 leading-relaxed">{WAREHOUSE_CONFIG.address}</span>
+                  <span className="text-slate-600 leading-relaxed">{WAREHOUSE_CONFIG.city} - {WAREHOUSE_CONFIG.address}</span>
                 </div>
               </div>
 
