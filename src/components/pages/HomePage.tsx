@@ -28,6 +28,7 @@ import {
   Phone,
 } from 'lucide-react';
 import { CATALOG_CATEGORIES } from '../../data/catalogCategories';
+import { WAREHOUSE_CONFIG } from '../../data/mockData';
 import { ProductCard } from '../ProductCard';
 import { Category, Product } from '../../types';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
@@ -451,7 +452,7 @@ export const HomePage: React.FC = () => {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              {(warehouseConfig.phones || [warehouseConfig.phone]).map((phone) => (
+              {WAREHOUSE_CONFIG.phones.map((phone) => (
                 <a key={phone} href={`tel:${phone.replace(/[^+0-9]/g, '')}`} className="px-3 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-800 text-xs font-bold hover:bg-slate-100 transition-colors flex items-center gap-2" dir="ltr">
                   <Phone className="w-3.5 h-3.5 text-teal-700" />
                   <span>{phone}</span>
