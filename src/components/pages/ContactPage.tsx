@@ -95,24 +95,11 @@ export const ContactPage: React.FC = () => {
                 <Phone className="w-5 h-5 text-teal-700 shrink-0 mt-0.5" />
                 <div>
                   <span className="font-bold text-slate-900 block mb-0.5">هاتف المقسم والمبيعات:</span>
-                  <span className="text-slate-700 font-mono font-bold" dir="ltr">{WAREHOUSE_CONFIG.phone}</span>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
-                <MessageSquare className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5 fill-current" />
-                <div className="flex-1">
-                  <span className="font-bold block mb-0.5">واتساب الطلبيات المباشرة:</span>
-                  <span className="font-mono font-bold block" dir="ltr">{WAREHOUSE_CONFIG.whatsapp}</span>
-                  <a
-                    href={`https://wa.me/${WAREHOUSE_CONFIG.whatsapp.replace(/[^0-9]/g, '')}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:text-emerald-800 bg-white px-2.5 py-1 rounded-md border border-emerald-300"
-                  >
-                    <span>مراسلة واتساب فورية</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
+                  <div className="space-y-1">
+                    {WAREHOUSE_CONFIG.phones.map((phone) => (
+                      <a key={phone} href={`tel:${phone.replace(/[^+0-9]/g, '')}`} className="block text-slate-700 font-mono font-bold hover:text-teal-700" dir="ltr">{phone}</a>
+                    ))}
+                  </div>
                 </div>
               </div>
 
