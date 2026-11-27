@@ -451,14 +451,12 @@ export const HomePage: React.FC = () => {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <a
-                href={`tel:${warehouseConfig.phone}`}
-                className="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-800 text-xs font-bold hover:bg-slate-100 transition-colors flex items-center gap-2"
-                dir="ltr"
-              >
-                <Phone className="w-3.5 h-3.5 text-teal-700" />
-                <span>{warehouseConfig.phone}</span>
-              </a>
+              {(warehouseConfig.phones || [warehouseConfig.phone]).map((phone) => (
+                <a key={phone} href={`tel:${phone.replace(/[^+0-9]/g, '')}`} className="px-3 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-800 text-xs font-bold hover:bg-slate-100 transition-colors flex items-center gap-2" dir="ltr">
+                  <Phone className="w-3.5 h-3.5 text-teal-700" />
+                  <span>{phone}</span>
+                </a>
+              ))}
               <button
                 type="button"
                 onClick={() => setCurrentPage('contact')}
