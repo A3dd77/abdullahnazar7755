@@ -1,6 +1,6 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
-import { Phone, Mail, MapPin, Clock, ShieldCheck, Lock, FileText, CheckCircle2 } from 'lucide-react';
+import { Phone, MapPin, Clock, ShieldCheck, Lock, FileText, CheckCircle2 } from 'lucide-react';
 import { NewmaxLogo } from './NewmaxLogo';
 import { WAREHOUSE_CONFIG } from '../data/mockData';
 
@@ -156,14 +156,13 @@ export const Footer: React.FC = () => {
                 <span>{WAREHOUSE_CONFIG.address} - {WAREHOUSE_CONFIG.city}</span>
               </div>
 
-              <div className="flex items-center gap-2.5">
-                <Phone className="w-4 h-4 text-cyan-400 shrink-0" />
-                <span dir="ltr" className="font-mono text-slate-300 font-bold">{WAREHOUSE_CONFIG.phone}</span>
-              </div>
-
-              <div className="flex items-center gap-2.5">
-                <Mail className="w-4 h-4 text-cyan-400 shrink-0" />
-                <span className="font-mono text-slate-300">{WAREHOUSE_CONFIG.email}</span>
+              <div className="flex items-start gap-2.5">
+                <Phone className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  {WAREHOUSE_CONFIG.phones.map((phone) => (
+                    <a key={phone} href={`tel:${phone.replace(/[^+0-9]/g, '')}`} dir="ltr" className="block font-mono text-slate-300 font-bold hover:text-cyan-300">{phone}</a>
+                  ))}
+                </div>
               </div>
 
               <div className="flex items-start gap-2.5">
