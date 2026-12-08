@@ -10,7 +10,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { NewmaxLogo } from '../NewmaxLogo';
-import { supabase, isSupabaseConfigured } from '../../lib/supabase';
+import { supabase } from '../../lib/supabase';
 
 export const LoginPage: React.FC = () => {
   const { loginUnified, setCurrentPage, warehouseConfig } = useApp();
@@ -44,9 +44,8 @@ export const LoginPage: React.FC = () => {
     };
 
     try {
-      if (!isSupabaseConfigured || !supabase) {
-        const result = loginUnified(identifier.trim(), password);
-        if (!result.success) setErrorMsg(result.message || 'بيانات الدخول غير صحيحة.');
+      if (!supabase) {
+        setErrorMsg('خدمة تسجيل الدخول غير مهيأة حالياً. يرجى التواصل مع إدارة المستودع.');
         return;
       }
 
@@ -110,7 +109,6 @@ export const LoginPage: React.FC = () => {
         return;
       }
 
-      localStorage.setItem('medlink_pharma_role_v2', profile.role);
       // Reload the SPA root so AppProvider reads the saved admin role. Direct /admin navigation returns Vercel 404 because this app uses internal state routing.
       window.location.replace('/');
     } catch (err) {
