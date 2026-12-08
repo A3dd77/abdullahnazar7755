@@ -178,7 +178,6 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 const CART_STORAGE_KEY = 'medlink_pharma_cart_v2';
 const ORDERS_STORAGE_KEY = 'medlink_pharma_orders_v2';
-const ROLE_STORAGE_KEY = 'medlink_pharma_role_v2';
 const RECENT_STORAGE_KEY = 'medlink_pharma_recent_v2';
 const PHARMACIES_STORAGE_KEY = 'medlink_pharma_accounts_v2';
 const NOTIFICATIONS_STORAGE_KEY = 'medlink_pharma_notifications_v2';
@@ -264,10 +263,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   // Initialize Role
-  const [userRole, setUserRole] = useState<UserRole>(() => {
-    const saved = localStorage.getItem(ROLE_STORAGE_KEY);
-    return (saved as UserRole) || 'visitor';
-  });
+  const [userRole, setUserRole] = useState<UserRole>('visitor');
 
   // Pharmacies
   const [pharmacies, setPharmacies] = useState<PharmacyAccount[]>([]);
@@ -749,11 +745,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders));
   }, [orders]);
 
-  // Persist role
-  useEffect(() => {
-    localStorage.setItem(ROLE_STORAGE_KEY, userRole);
-  }, [userRole]);
-
   // Persist pharmacies
   useEffect(() => {
     localStorage.setItem(PHARMACIES_STORAGE_KEY, JSON.stringify(pharmacies));
@@ -859,21 +850,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     showToast('تم تسجيل الخروج بنجاح', 'info');
   };
 
-  const switchRoleFast = (role: UserRole) => {
-    setUserRole(role);
-    if (role === 'pharmacy') {
-      const shifa = pharmacies.find((p) => p.id === 'pharm-01') || pharmacies[0];
-      setCurrentPharmacy(shifa);
-      setCurrentPage('/store');
-      showToast(`تم التبديل إلى حساب: ${shifa.name}`, 'info');
-    } else if (role === 'admin') {
-      setCurrentPage('/admin');
-      showToast('تم التبديل إلى حساب: إدارة مستودع NEWMAX', 'info');
-    } else {
-      setCurrentPharmacy(null);
-      setCurrentPage('/');
-      showToast('تم التبديل إلى وضع: زائر عام', 'info');
-    }
+  // Role changes must come only from a verified Supabase session and profiles.role.
+  // Keep this legacy context action inert so UI code cannot elevate privileges locally.
+  const switchRoleFast = (_role: UserRole) => {
+    showToast('تغيير نوع الحساب يدوياً غير متاح. سجّل الدخول بالحساب المعتمد.', 'warning');
   };
 
   const updatePharmacyProfile = (data: Partial<PharmacyAccount>) => {
